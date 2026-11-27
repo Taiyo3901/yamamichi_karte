@@ -36,7 +36,8 @@ DoboXデータチャレンジ2026（広島県インフラマネジメント基�
 
 ### 地図
 
-- 背景地図：標準・淡色・航空写真・ダーク・白地図・OSM
+- 表示範囲は広島県内。県外は薄く覆い、県境を線で示す
+- 背景地図：淡色（既定）・標準・航空写真・ダーク・白地図・OSM
 - 重ね表示：通行規制区間（線形）・病院・施設・登録地点・陰影起伏・集落診断
 - スマートフォンではパネルが下から引き出す形になる
 
@@ -67,6 +68,8 @@ python -m http.server 8000
 | 施設 | 国土数値情報：市区町村役場等（2014）、公共施設（2006）の郵便局 | 経由地の候補 |
 | 経路探索 | Valhalla（FOSSGIS公開サーバー）、© OpenStreetMap contributors | ルート、所要時間 |
 | 地図・地名 | 国土地理院：地理院タイル、住所検索API、逆ジオコーダ | 背景地図、住所検索、地名表示 |
+| 県境 | 国土数値情報：行政区域（2024年1月1日） | 表示範囲 |
+| 書体 | BIZ UDPゴシック（Google Fonts） | 画面表示 |
 
 ## しくみ
 
@@ -117,6 +120,7 @@ python -m http.server 8000
 | `data/reg_lines.geojson` | 規制区間の線形 |
 | `data/hospitals.geojson` | 病院 |
 | `data/facilities.geojson` | 診療所・役場支所・郵便局 |
+| `data/pref.geojson` | 広島県の県境（県外を隠す表示用。国土数値情報 行政区域2024を結合・簡略化） |
 | `data/meshes.csv`, `data/summary_by_muni.csv` | メッシュ別・市町別の集計 |
 | `scripts/update_regs.py` | DoboXから規制情報と線形を取得して `data/` を更新する（Python標準ライブラリのみ） |
 | `.github/workflows/update.yml` | 上のスクリプトを毎時実行する GitHub Actions |
