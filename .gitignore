@@ -1,0 +1,8 @@
+# 途中経過・旧データ（再現には checkpoint_full.json を使う）
+work/checkpoint_20261126.json
+work/yamamichi_partial_*.json
+work/regs_20261126/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
