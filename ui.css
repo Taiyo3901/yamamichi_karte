@@ -1,0 +1,128 @@
+/* 入力部品の共通スタイル（訪問診療・配達の両ページ）
+   行政サービスの入力様式を参考に、ラベルと値をはっきり分け、フォーカスを太い黄色の枠で示す */
+:root{
+  --f-h:36px; --f-bd:#9aa3ad; --f-bd-h:#5f6770; --f-focus:#ffd43d;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231b1f24' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* 共通：テキスト・日付・時刻・セレクト */
+.panel input[type=text],.panel input[type=search],.panel input[type=date],.panel input[type=time],.panel select,.panel textarea,
+.ctl2 select,.field select,.field input{
+  height:var(--f-h);border:1px solid var(--f-bd);border-radius:4px;background:#fff;color:var(--ink);
+  font-size:14px;padding:0 10px;transition:border-color .1s;
+}
+.panel textarea{height:auto;padding:8px 10px;line-height:1.6}
+.panel input:hover,.panel select:hover,.panel textarea:hover{border-color:var(--f-bd-h)}
+.panel input:focus-visible,.panel select:focus-visible,.panel textarea:focus-visible,
+.panel button:focus-visible,.modes button:focus-visible{outline:3px solid var(--f-focus);outline-offset:1px;border-color:var(--ink);box-shadow:none}
+.panel input::placeholder,.panel textarea::placeholder{color:#8b939d}
+
+/* セレクト：独自の矢印 */
+.panel select{appearance:none;-webkit-appearance:none;background-image:var(--chev);background-repeat:no-repeat;background-position:right 10px center;padding-right:30px;cursor:pointer}
+
+/* 日付・時刻：数字を等幅に */
+.panel input[type=date],.panel input[type=time]{font-variant-numeric:tabular-nums;padding-right:6px;cursor:pointer}
+.panel input[type=date]::-webkit-calendar-picker-indicator,.panel input[type=time]::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer}
+
+/* 運行条件：見出し列＋値（様式の表） */
+.conds{border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}
+.crow{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:0;padding:0;border-bottom:1px solid var(--line2)}
+.crow:last-child{border-bottom:none}
+.cl{width:auto;height:100%;display:flex;align-items:center;padding:0 10px;background:var(--bg);border-right:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--sub);min-height:48px}
+.crow>:not(.cl){margin:6px 0 6px 10px}
+.crow .cv{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 10px}
+.conds input,.conds select{height:var(--f-h)}
+.conds #veh{min-width:170px}
+.conds #tmode{width:84px}
+.conds #date{width:156px}
+.conds #dep{width:auto;min-width:124px}
+
+/* 気象・状態のトグル */
+.chip{height:32px;border-radius:4px;border:1px solid var(--f-bd);padding:0 12px;font-size:13px;color:var(--ink)}
+.chip:hover{border-color:var(--f-bd-h)}
+.chip.stat{height:26px;padding:0 8px;font-size:12px;border-color:transparent}
+
+/* 経由地：一覧形式（行区切り・下線入力） */
+.wp{margin:12px 0 4px}
+.wrow{grid-template-columns:28px 1fr auto 24px 26px;gap:6px;padding:4px 0;border-bottom:1px solid var(--line2)}
+.wp .rail{display:none}
+.panel .winput input[type=text]{height:38px;border:none;border-bottom:2px solid var(--line2);border-radius:0;background:transparent;padding:0 4px;font-size:15px}
+.panel .winput input[type=text]:hover{border-bottom-color:var(--line)}
+.panel .winput input[type=text]:focus-visible{outline:none;border-bottom-color:var(--blue);background:var(--blue-s)}
+.panel .winput input[type=text]:placeholder-shown{font-size:14px}
+select.stay{height:30px;border:1px solid var(--line);border-radius:15px;font-size:12px;padding:0 24px 0 10px;background-position:right 8px center;background-size:9px;color:var(--sub)}
+.wsub{grid-column:2/4;padding:0 0 6px}
+.panel .wsub input[type=time]{height:30px;border-radius:4px;border:1px solid var(--line);font-size:13px;padding:0 6px;width:auto}
+.wdot{width:24px;height:24px}
+.handle{height:38px}
+
+/* 検索候補 */
+.sugg{border-radius:4px;border:1px solid var(--f-bd);box-shadow:0 4px 12px rgba(0,0,0,.14);margin-top:4px}
+.sugg div{padding:10px 12px}
+
+/* 検索欄（規制情報） */
+.search{height:var(--f-h);border:1px solid var(--f-bd);border-radius:4px;padding:0 10px}
+.search:focus-within{outline:3px solid var(--f-focus);outline-offset:1px;border-color:var(--ink)}
+.search input{height:100%!important;border:none!important;padding:0!important;outline:none!important}
+
+/* 小さな入力欄（範囲・頻度・期間） */
+.ctl2 .field,.field{gap:6px;font-size:12px;font-weight:700;color:var(--sub)}
+.ctl2 select{height:32px;font-size:13px}
+
+/* ボタンの高さをそろえる */
+.btn{height:38px;padding:0 16px;border-radius:4px}
+.act{height:36px;border-radius:4px}
+.seg button{min-height:34px}
+.textbtn{height:32px}
+
+/* チェックボックス */
+.switch input{width:18px;height:18px;border-radius:3px;border:1.5px solid var(--f-bd-h)}
+.switch input:checked::after{left:5px;top:1px}
+
+/* 段落・見出しの余白 */
+.pbody>section>*:first-child{margin-top:0}
+h3{margin:22px 0 8px}
+.conds{margin-top:14px}
+.condnote{margin:6px 2px 0}
+.empty{margin-top:12px;padding:10px}
+.routes{margin-top:14px}
+.alerts{margin-top:10px}
+.acts{margin:12px 0 0}
+.pex{margin-top:16px}
+.legend{margin:10px 0 0;align-items:center}
+.kpi{margin-top:10px}
+.karte{margin-top:12px}
+.dhead{min-height:36px}
+.bulk{margin-top:10px;border-radius:4px;overflow:hidden}
+.bulk summary{padding:9px 12px}
+.bulk textarea{width:calc(100% - 24px);margin:10px 12px 0}
+.bulk .row{padding:0 12px 12px}
+#scenario{margin:0}
+.tl .leg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tl .leg details{flex-basis:100%}
+
+/* 固定色（サービスの配色に左右されない意味の色） */
+.ontime{color:#0b7a55!important}
+.info .late{white-space:nowrap}
+.day i{background:#0b7a55}
+.day.ng i{background:#c8102e} .day.wn i{background:#f5c400}
+.day.sat b{color:#1e50a2}
+.tag.g{background:#0b7a55;color:#fff}
+
+/* 地図の凡例記号 */
+.maplegend span{gap:8px}
+.lg-line{display:inline-block;width:16px;height:4px;border-radius:2px}
+.lg-x{display:inline-block;width:13px;height:13px;border-radius:50%;background:#c8102e;position:relative}
+.lg-x::after{content:"";position:absolute;left:3px;right:3px;top:5px;height:3px;background:#fff}
+.lg-h{display:inline-block;width:13px;height:13px;border-radius:2px;background:#0b7a55;position:relative}
+.lg-h::before,.lg-h::after{content:"";position:absolute;background:#fff}
+.lg-h::before{left:5px;top:2px;width:3px;height:9px}
+.lg-h::after{left:2px;top:5px;width:9px;height:3px}
+.lg-c{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #0b7a55;background:#fff}
+.lg-p{display:inline-block;width:11px;height:11px;border-radius:50%;background:#6b3fa0}
+
+@media (max-width:760px){
+  .panel input[type=text],.panel input[type=date],.panel input[type=time],.panel select{font-size:16px}
+  .conds #veh{min-width:0}
+  .conds #dep{min-width:140px}
+}

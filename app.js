@@ -369,7 +369,7 @@ function outlook(R){
     cells+=`<button class="day ${cond}${k===0?' sel':''}${w===0?' sun':w===6?' sat':''}" data-d="${ymd(d)}" title="${act.length?'通常ルートに通行不可区間'+act.length+'件':'通常ルートで通行可'}">${'日月火水木金土'[w]}<b>${d.getMonth()+1}/${d.getDate()}</b><i></i></button>`;
   }
   const rainy=hits.filter(o=>o.f.properties.cat==='rain').length;
-  return `<div class="cal">${cells}</div><div class="calnote"><span style="color:var(--red)">●</span>通行不可区間あり　<span style="color:#f9ab00">●</span>大雨・大雪時のみ規制　<span style="color:var(--green)">●</span>規制なし${notes.length?'<br>'+notes.map(esc).join('<br>'):''}${rainy?`<br>通常ルート上に雨量規制区間 ${rainy}件`:''}</div>`;
+  return `<div class="cal">${cells}</div><div class="calnote"><span style="color:#c8102e">●</span>通行不可区間あり　<span style="color:#f9ab00">●</span>大雨・大雪時のみ規制　<span style="color:#0b7a55">●</span>規制なし${notes.length?'<br>'+notes.map(esc).join('<br>'):''}${rainy?`<br>通常ルート上に雨量規制区間 ${rainy}件`:''}</div>`;
 }
 function printRoute(R){
   const locs=(R.ret?[...R.stops,{...R.stops[0],back:true}]:R.stops).map(s=>s.back?s:{...s,...(STOPS[s.i]||{}),i:s.i});
@@ -829,6 +829,15 @@ const HIRO_BOUNDS=[[131.55,33.7],[133.95,35.45]];
 const map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[]},center:[132.75,34.6],zoom:8.4,minZoom:7.4,maxBounds:HIRO_BOUNDS,attributionControl:{compact:true},preserveDrawingBuffer:true});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
 map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true}}),'top-right');
+// 地図記号（病院・診療所・通行止め）をキャンバスで描く
+function addIcons(){
+  const mk=(id,s,draw)=>{ if(map.hasImage(id)) return; const k=2, c=document.createElement('canvas'); c.width=c.height=s*k; const g=c.getContext('2d'); g.scale(k,k); draw(g,s);
+    map.addImage(id,{width:s*k,height:s*k,data:new Uint8Array(g.getImageData(0,0,s*k,s*k).data.buffer)},{pixelRatio:k}); };
+  const rr=(g,x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
+  mk('i-hosp',22,(g,s)=>{ rr(g,2,2,s-4,s-4,3); g.fillStyle='#0b7a55'; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke(); g.fillStyle='#fff'; g.fillRect(s/2-2,6,4,s-12); g.fillRect(6,s/2-2,s-12,4); });
+  mk('i-clinic',18,(g,s)=>{ g.beginPath(); g.arc(s/2,s/2,s/2-2,0,Math.PI*2); g.fillStyle='#fff'; g.fill(); g.lineWidth=2.5; g.strokeStyle='#0b7a55'; g.stroke(); g.fillStyle='#0b7a55'; g.fillRect(s/2-1.25,5,2.5,s-10); g.fillRect(5,s/2-1.25,s-10,2.5); });
+  mk('i-noentry',22,(g,s)=>{ g.beginPath(); g.arc(s/2,s/2,s/2-1.5,0,Math.PI*2); g.fillStyle='#c8102e'; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke(); g.fillStyle='#fff'; g.fillRect(5,s/2-2,s-10,4); });
+}
 function setBase(id){
   const b=BASES.find(x=>x.id===id)||BASES[0]; MAPSET.base=b.id; store('yk_map',MAPSET);
   if(map.getLayer('base')) map.removeLayer('base'); if(map.getSource('base')) map.removeSource('base');
@@ -842,7 +851,7 @@ function setBase(id){
 function applyOverlays(){
   const vis=(l,v)=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',v?'visible':'none');
   vis('mesh',mode==='diag'||MAPSET.mesh); vis('hill',MAPSET.hill);
-  vis('regs',MAPSET.regs||mode==='now'); vis('rlines',MAPSET.regs||mode==='now'); vis('hosp',MAPSET.hosp); vis('fac',MAPSET.fac); vis('places',MAPSET.places);
+  vis('regs',MAPSET.regs||mode==='now'); vis('regs-x',MAPSET.regs||mode==='now'); vis('rlines',MAPSET.regs||mode==='now'); vis('hosp',MAPSET.hosp); vis('fac',MAPSET.fac); vis('fac-clinic',MAPSET.fac); vis('places',MAPSET.places);
   $('ov-fac').checked=MAPSET.fac; $('ov-places').checked=MAPSET.places;
   ['rt-today','rt-normal','rt-casing','blocked'].forEach(l=>vis(l,mode!=='diag'));
   $('ov-regs').checked=MAPSET.regs; $('ov-hosp').checked=MAPSET.hosp; $('ov-hill').checked=MAPSET.hill; $('ov-mesh').checked=MAPSET.mesh;
@@ -875,15 +884,19 @@ map.on('load', async ()=>{
   map.addLayer({id:'rt-normal',type:'line',source:'rt-normal',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#80868b','line-width':4,'line-dasharray':[1,1.6],'line-opacity':0.9}});
   map.addLayer({id:'rt-casing',type:'line',source:'rt-today',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':CASING,'line-width':9}});
   map.addLayer({id:'rt-today',type:'line',source:'rt-today',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':ROUTE_COLOR,'line-width':6}});
-  const catColor=['match',['get','cat'],'winter','#4f6fae','snow','#6f5aa0','rain','#00704f','work','#c26a00','#888'];
+  addIcons();
+  const catColor=['match',['get','cat'],'winter','#4f6fae','snow','#7a5ea8','rain','#1f8fb3','work','#c26a00','#888'];
   const act=['==',['get','_act'],1];
   if(LINES){ map.addSource('rlines',{type:'geojson',data:LINES}); map.addLayer({id:'rlines',type:'line',source:'rlines',paint:{'line-color':['case',act,'#c8102e',catColor],'line-width':['case',act,4,2],'line-opacity':['case',act,0.9,0.45]}}); }
   map.addSource('regs',{type:'geojson',data:REGS});
-  map.addLayer({id:'regs',type:'circle',source:'regs',paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,['case',act,5,2.5],13,['case',act,9,5]],'circle-stroke-width':['case',act,3,1],'circle-stroke-color':['case',act,'#c8102e','#fff'],'circle-color':['case',act,'#fff',catColor],'circle-opacity':['case',act,1,0.7]}});
+  map.addLayer({id:'regs',type:'circle',source:'regs',filter:['!=',['get','_act'],1],paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,2.5,13,5],'circle-stroke-width':1,'circle-stroke-color':'#fff','circle-color':catColor,'circle-opacity':0.8}});
+  map.addLayer({id:'regs-x',type:'symbol',source:'regs',filter:['==',['get','_act'],1],layout:{'icon-image':'i-noentry','icon-size':['interpolate',['linear'],['zoom'],7,0.6,12,0.9,15,1.1],'icon-allow-overlap':true}});
   map.addLayer({id:'blocked',type:'circle',source:'blocked',paint:{'circle-radius':13,'circle-color':'rgba(255,255,255,0.7)','circle-stroke-color':'#c8102e','circle-stroke-width':4}});
   map.addSource('hosp',{type:'geojson',data:HOSP});
-  map.addLayer({id:'hosp',type:'circle',source:'hosp',paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,2.5,13,6],'circle-color':'#fff','circle-stroke-color':'#c8102e','circle-stroke-width':2}});
-  if(FAC){ map.addSource('fac',{type:'geojson',data:FAC}); map.addLayer({id:'fac',type:'circle',source:'fac',minzoom:10,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,2.5,14,5.5],'circle-color':['match',['get','k'],'clinic','#fce8e6','office','#e8eaed','post','#fef7e0','#fff'],'circle-stroke-color':['match',['get','k'],'clinic','#d93025','office','#5f6368','post','#e37400','#888'],'circle-stroke-width':1.5}},'hosp'); }
+  map.addLayer({id:'hosp',type:'symbol',source:'hosp',layout:{'icon-image':'i-hosp','icon-size':['interpolate',['linear'],['zoom'],7,0.5,11,0.8,14,1],'icon-allow-overlap':true}});
+  if(FAC){ map.addSource('fac',{type:'geojson',data:FAC});
+    map.addLayer({id:'fac',type:'circle',source:'fac',minzoom:10,filter:['!=',['get','k'],'clinic'],paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,2.5,14,5],'circle-color':['match',['get','k'],'office','#5f6368','post','#9a6b3f','#888'],'circle-stroke-color':'#fff','circle-stroke-width':1.5}},'hosp');
+    map.addLayer({id:'fac-clinic',type:'symbol',source:'fac',minzoom:10,filter:['==',['get','k'],'clinic'],layout:{'icon-image':'i-clinic','icon-size':['interpolate',['linear'],['zoom'],10,0.55,14,0.9],'icon-allow-overlap':true}},'hosp'); }
   map.addSource('places',{type:'geojson',data:placesFC()});
   map.addLayer({id:'places',type:'circle',source:'places',paint:{'circle-radius':6,'circle-color':'#6b3fa0','circle-stroke-color':'#fff','circle-stroke-width':2}});
   setBase(MAPSET.base); applyOverlays();
@@ -892,12 +905,12 @@ map.on('load', async ()=>{
     if(SIM.picking&&mode==='diag'){ addSimPoint(e.lngLat.lng,e.lngLat.lat); return; }
     $('layercard').classList.add('hidden'); $('btn-layers').classList.remove('on');
     const near=[[e.point.x-7,e.point.y-7],[e.point.x+7,e.point.y+7]];
-    const rf=visible('regs')?map.queryRenderedFeatures(near,{layers:['regs']}):[];
+    const rl=['regs','regs-x'].filter(visible); const rf=rl.length?map.queryRenderedFeatures(near,{layers:rl}):[];
     if(rf.length){ regPopup(rf[0].properties,rf[0].geometry.coordinates); return; }
     const lf=visible('rlines')?map.queryRenderedFeatures(near,{layers:['rlines']}):[];
     if(lf.length){ const f=REGS.features[lf[0].properties.rid]; if(f){ regPopup(f.properties,[e.lngLat.lng,e.lngLat.lat]); return; } }
     if(mode==='diag'){ const mf=map.queryRenderedFeatures(e.point,{layers:['mesh']}); if(mf.length) karte(mf[0].properties); return; }
-    const lays=['places','hosp','fac'].filter(visible);
+    const lays=['places','hosp','fac','fac-clinic'].filter(visible);
     const poi=lays.length?map.queryRenderedFeatures(near,{layers:lays})[0]:null;
     const ll=poi?{lng:poi.geometry.coordinates[0],lat:poi.geometry.coordinates[1]}:e.lngLat;
     let name=poi?(poi.properties.n||poi.properties.name):null;
@@ -913,7 +926,7 @@ map.on('load', async ()=>{
       PLACES.push({n:n.trim(),x:+(+ll.lng).toFixed(6),y:+(+ll.lat).toFixed(6)}); savePlaces(); toast('地点登録完了'); };
     if(!name){ name=await placeName(ll.lng,ll.lat); const el=$('pp-nm'); if(el) el.textContent=name||'指定地点'; }
   });
-  ['regs','hosp','mesh','places',...(FAC?['fac']:[]),...(LINES?['rlines']:[])].forEach(l=>{map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');});
+  ['regs','regs-x','hosp','mesh','places',...(FAC?['fac','fac-clinic']:[]),...(LINES?['rlines']:[])].forEach(l=>{map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');});
   $('about-stamp').textContent=`規制情報：${(REGS.updated||'—').replace(/（.*$/,'')}時点${LINES?'':'（区間中央で判定）'}`;
   refreshRegState(); recolor(); renderSaved(); renderStops(); renderExtra(); scheduleRoute();
   const h=location.hash.match(/r=([^&]+)/); if(h){ try{loadState(JSON.parse(decodeURIComponent(h[1])));}catch(e){} }

@@ -344,6 +344,7 @@
     .toast{left:50%}
   }
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <header class="topbar" id="phead">
@@ -373,11 +374,12 @@
         <div class="row"><button class="btn" id="bulk-go">一括登録</button><span class="sub" id="bulk-msg"></span></div>
       </details>
       <div class="conds">
-        <div class="crow"><span class="cl">運行日</span><input type="date" id="date" aria-label="運行日"><span class="chip stat" id="winterchip"></span></div>
-        <div class="crow"><span class="cl">時刻</span><select id="tmode" aria-label="時刻指定"><option value="dep">出発</option><option value="arr">到着</option></select><input type="time" id="dep" value="09:00" aria-label="時刻"></div>
-        <div class="crow"><span class="cl">車両</span><select id="veh" aria-label="車両"><option value="small">軽・普通車</option><option value="mid">4t未満トラック</option><option value="large">4t以上</option></select></div>
-        <div class="crow"><span class="cl">気象</span><button class="chip" id="c-rain" aria-pressed="false">大雨時</button><button class="chip" id="c-snow" aria-pressed="false">大雪時</button></div>
-      </div>      <div class="condnote" id="condnote"></div>
+        <div class="crow"><span class="cl">運行日</span><div class="cv"><input type="date" id="date" aria-label="運行日"><span class="chip stat" id="winterchip"></span></div></div>
+        <div class="crow"><span class="cl">時刻</span><div class="cv"><select id="tmode" aria-label="時刻指定"><option value="dep">出発</option><option value="arr">到着</option></select><input type="time" id="dep" value="09:00" aria-label="時刻"></div></div>
+        <div class="crow"><span class="cl">車両</span><div class="cv"><select id="veh" aria-label="車両"><option value="small">軽・普通車</option><option value="mid">4t未満トラック</option><option value="large">4t以上</option></select></div></div>
+        <div class="crow"><span class="cl">気象</span><div class="cv"><button class="chip" id="c-rain" aria-pressed="false">大雨時</button><button class="chip" id="c-snow" aria-pressed="false">大雪時</button></div></div>
+      </div>
+      <div class="condnote" id="condnote"></div>
       <div class="empty" id="empty">
         <div class="row"><button class="chip" id="demo2">サンプル：安芸高田 配達（12月）</button></div>
       </div>
@@ -439,11 +441,12 @@
   </div>
 </div>
 <div class="maplegend" id="maplegend">
-  <span><i class="sw" style="background:#c8102e;height:4px;width:14px"></i>通行不可区間</span>
-  <span><i class="sw" style="background:#00704f;opacity:.6;height:3px;width:14px"></i>条件付き規制区間</span>
-  <span><i class="dot" style="background:#fff;box-shadow:inset 0 0 0 2px #c8102e"></i>病院</span>
-  <span><i class="dot" style="background:#fce8e6;box-shadow:inset 0 0 0 1.5px #d93025"></i>診療所</span>
-  <span><i class="dot" style="background:#6b3fa0"></i>登録地点</span>
+  <span><i class="lg-x"></i>通行止め（運行日）</span>
+  <span><i class="lg-line" style="background:#4f6fae"></i>冬期・大雪の規制区間</span>
+  <span><i class="lg-line" style="background:#1f8fb3"></i>大雨の規制区間</span>
+  <span><i class="lg-h"></i>病院</span>
+  <span><i class="lg-c"></i>診療所</span>
+  <span><i class="lg-p"></i>登録地点</span>
 </div>
 <div class="toast" id="toast"></div>
 <div id="print"></div>
