@@ -90,7 +90,7 @@
   .chip:disabled{opacity:.45;cursor:default}
   .condnote{font-size:12px;color:var(--sub);margin-top:6px}
   .empty{margin-top:14px;padding:12px;border:1px dashed var(--line);font-size:13px;color:var(--sub);line-height:1.7}
-  .empty .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .empty .row{display:flex;gap:6px;flex-wrap:wrap}
 
   /* 結果 */
   .loading{display:flex;align-items:center;gap:10px;padding:16px 2px;color:var(--sub);font-size:13px}
@@ -158,6 +158,10 @@
   .kpi .l{font-size:11px;color:var(--sub)}
   .legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--sub);margin-top:8px}
   .legend span{display:inline-flex;align-items:center;gap:4px}
+  .legend .lgt{width:100%;font-weight:700;color:var(--ink)}
+  #scenario{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+  #scenario button{padding:7px 2px;font-size:12px}
+  .legend .sw{border:1px solid rgba(0,0,0,.08)}
   .sw{width:12px;height:12px;display:inline-block}
   table{width:100%;border-collapse:collapse;font-size:12px}
   th,td{border-bottom:1px solid var(--line2);padding:6px 4px;text-align:left;vertical-align:top}
@@ -276,12 +280,13 @@
   :root{--blue:#0b6b50;--blue-d:#07503b;--blue-s:#e5f2ed;--green:#1e50a2;--service-accent:#78efa3;--minimap-view:#087343}
   .tag.g{background:var(--blue)}
 </style>
+<link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="service-layout.css">
 </head>
 <body>
 <header class="topbar" id="phead">
   <a class="home-link" href="index.html"><span class="arrow" aria-hidden="true">←</span>ホームに戻る</a>
-  <div class="brand"><span class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg></span><span>やまみち訪問診療<small>やまみちカルテ ／ 訪問診療・通院送迎</small></span></div>
+  <div class="brand"><span class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg></span><span>やまみち訪問診療</span></div>
   <nav class="modes">
     <button data-m="nav" class="on" data-l="訪問計画">訪問計画</button>
     <button data-m="now">規制情報</button>
@@ -308,14 +313,13 @@
         <label class="switch"><input type="checkbox" id="ret" checked>出発地へ帰着</label>
       </div>
       <div class="conds">
-        <div class="crow"><span class="cl">運行日</span><input type="date" id="date" aria-label="運行日"><span class="chip stat" id="winterchip"></span></div>
-        <div class="crow"><span class="cl">時刻</span><select id="tmode" aria-label="時刻指定"><option value="dep">出発</option><option value="arr">到着</option></select><input type="time" id="dep" value="09:00" aria-label="時刻"></div>
-        <div class="crow"><span class="cl">車両</span><select id="veh" aria-label="車両"><option value="small">軽・普通車</option><option value="mid">4t未満トラック</option><option value="large">4t以上</option></select></div>
-        <div class="crow"><span class="cl">気象</span><button class="chip" id="c-rain" aria-pressed="false">大雨時</button><button class="chip" id="c-snow" aria-pressed="false">大雪時</button></div>
+        <div class="crow"><span class="cl">運行日</span><div class="cv"><input type="date" id="date" aria-label="運行日"><span class="chip stat" id="winterchip"></span></div></div>
+        <div class="crow"><span class="cl">時刻</span><div class="cv"><select id="tmode" aria-label="時刻指定"><option value="dep">出発</option><option value="arr">到着</option></select><input type="time" id="dep" value="09:00" aria-label="時刻"></div></div>
+        <div class="crow"><span class="cl">車両</span><div class="cv"><select id="veh" aria-label="車両"><option value="small">軽・普通車</option><option value="mid">4t未満トラック</option><option value="large">4t以上</option></select></div></div>
+        <div class="crow"><span class="cl">気象</span><div class="cv"><button class="chip" id="c-rain" aria-pressed="false">大雨時</button><button class="chip" id="c-snow" aria-pressed="false">大雪時</button></div></div>
       </div>
       <div class="condnote" id="condnote"></div>
       <div class="empty" id="empty">
-        出発地（病院・診療所）と訪問先を検索、または地図をクリックして設定。
         <div class="row"><button class="chip" id="demo1">サンプル：西城 訪問診療</button></div>
       </div>
       <div id="result"></div>
@@ -326,9 +330,24 @@
 
     <!-- 地域診断 -->
     <section id="pane-diag" class="hidden">
-      <div class="pex" id="simcard" style="margin-top:0">
-        <div class="hd">工事規制の影響試算</div>
-        <div class="ctl2">
+      <div class="seg" id="scenario">
+        <button data-s="base" class="on">病院までの時間</button>
+        <button data-s="winter">冬期の遅れ</button>
+        <button data-s="rain">大雨の遅れ</button>
+        <button data-s="work">工事の遅れ</button>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="kpi" id="kpi"></div>
+      <div id="karte"></div>
+      <h3 id="rank-h">病院まで遠い集落（上位20）</h3>
+      <table id="rank"><thead></thead><tbody></tbody></table>
+      <div id="muni-wrap" class="hidden">
+        <h3>市町別</h3>
+        <table id="muni"><thead><tr><th>市町</th><th class="n">遅れる人</th><th class="n">行けない人</th><th class="n">集落数</th></tr></thead><tbody></tbody></table>
+      </div>
+      <h3>工事規制の影響試算</h3>
+      <div class="pex" id="simcard">
+                <div class="ctl2">
           <button class="chip" id="sim-pick">通行止め地点を指定</button>
           <label class="field">範囲<select id="sim-r"><option value="8">8km</option><option value="12" selected>12km</option><option value="20">20km</option></select></label>
           <button class="chip on" id="sim-run" disabled>試算</button>
@@ -337,20 +356,6 @@
         <div class="sub" id="sim-pts" style="margin-top:6px"></div>
         <div id="sim-res"></div>
       </div>
-      <h3>規制時の影響</h3>
-      <div class="seg" id="scenario">
-        <button data-s="winter" class="on">冬期</button>
-        <button data-s="rain">大雨</button>
-        <button data-s="work">工事</button>
-        <button data-s="base">通常</button>
-      </div>
-      <div class="legend" id="legend"></div>
-      <div class="kpi" id="kpi"></div>
-      <div id="karte"></div>
-      <h3>優先支援集落（上位20）</h3>
-      <table id="rank"><thead><tr><th>市町</th><th class="n">人口</th><th class="n">通常</th><th class="n">規制時</th></tr></thead><tbody></tbody></table>
-      <h3>市町別集計</h3>
-      <table id="muni"><thead><tr><th>市町</th><th class="n">迂回人口</th><th class="n">到達不可</th><th class="n">集落数</th></tr></thead><tbody></tbody></table>
     </section>
 
     <!-- 規制情報 -->
@@ -379,11 +384,12 @@
   </div>
 </div>
 <div class="maplegend" id="maplegend">
-  <span><i class="sw" style="background:#c8102e;height:4px;width:14px"></i>通行不可区間</span>
-  <span><i class="sw" style="background:#00704f;opacity:.6;height:3px;width:14px"></i>条件付き規制区間</span>
-  <span><i class="dot" style="background:#fff;box-shadow:inset 0 0 0 2px #c8102e"></i>病院</span>
-  <span><i class="dot" style="background:#fce8e6;box-shadow:inset 0 0 0 1.5px #d93025"></i>診療所</span>
-  <span><i class="dot" style="background:#6b3fa0"></i>登録地点</span>
+  <span><i class="lg-x"></i>通行止め（運行日）</span>
+  <span><i class="lg-line" style="background:#4f6fae"></i>冬期・大雪の規制区間</span>
+  <span><i class="lg-line" style="background:#1f8fb3"></i>大雨の規制区間</span>
+  <span><i class="lg-h"></i>病院</span>
+  <span><i class="lg-c"></i>診療所</span>
+  <span><i class="lg-p"></i>登録地点</span>
 </div>
 <div class="toast" id="toast"></div>
 <div id="print"></div>

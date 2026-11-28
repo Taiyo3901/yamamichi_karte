@@ -5,7 +5,8 @@ const SV=window.SERVICE||'visit';
 // ===================== 定数・共通 =====================
 const CAT={winter:'冬期規制',snow:'大雪規制',rain:'雨量規制',work:'通行止め'};
 const S_LABEL={winter:'冬期',rain:'大雨',work:'工事',base:'通常'};
-const COLORS={none:'#5b2a86',c3:'#d64545',c2:'#f2994a',c1:'#f2c94c',ok:'#c9ccd1'};
+const WHEN={winter:'冬期',rain:'大雨時',work:'工事中'};
+const COLORS={none:'#5b2a86',c3:'#d64545',c2:'#f2994a',c1:'#f2c94c',ok:'#c9ccd1',fade:'rgba(201,204,209,0.3)'};
 const PURPOSE= SV==='delivery' ? {
   delivery:{label:'配達',stop:'配達先',start:'配送拠点',stay:5,stayName:'荷下ろし',want:'時間指定'}
 } : {
@@ -31,7 +32,7 @@ const VALHALLA='https://valhalla1.openstreetmap.de';
 const ROUTE_COLOR=SV==='delivery'?'#1d2126':'#1e50a2', CASING=SV==='delivery'?'#f5c400':'#ffffff';
 let MESH=null, REGS=null, HOSP=null, LINES=null, MIDX=null, FAC=null;
 const FKIND={clinic:'診療所',office:'役場・支所',post:'郵便局'};
-let mode='nav', purpose=SV==='delivery'?'delivery':'visit', scenario='winter', regcat='all';
+let mode='nav', purpose=SV==='delivery'?'delivery':'visit', scenario='base', regcat='all';
 let STOPS=[], MARKERS=[], RESULT=null, KARTE=null;
 const DUMMY={}; const $=id=>document.getElementById(id)||DUMMY[id]||(DUMMY[id]=document.createElement('div'));
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}}
@@ -321,12 +322,12 @@ function deliverySummary(R,locs,stayTotal,endT,t0){
 function deliveryTable(R,locs,t0){
   let t=t0; const rows=[];
   R.today.legs.forEach((lg,i)=>{ const to=locs[i+1]; t+=lg.time/60;
-    if(to.back){ rows.push(`<tr class="back"><td class="no">帰</td><td class="tm">${hm(t)}</td><td>${esc(to.name)}<div class="d">帰着</div></td><td class="n">${lg.len.toFixed(1)}km<div class="d">${dur(lg.time/60)}</div></td></tr>`); return; }
+    if(to.back){ rows.push(`<tr class="back"><td class="no">帰</td><td class="tm">${hm(t)}</td><td>${esc(to.name)}</td><td class="n">${lg.len.toFixed(1)}km<div class="d">${dur(lg.time/60)}</div></td></tr>`); return; }
     let w=''; if(to.want){ const [h,mi]=to.want.split(':').map(Number); const diff=Math.round(t-(h*60+mi)); w=diff>0?`<div class="late">指定${to.want}・${diff}分超過</div>`:`<div class="ontime">指定${to.want}・間に合う</div>`; }
     rows.push(`<tr><td class="no"><i>${i+1}</i></td><td class="tm">${hm(t)}</td><td><b>${esc(to.name)}</b>${w}</td><td class="n">${lg.len.toFixed(1)}km<div class="d">${dur(lg.time/60)}</div></td></tr>`);
     t+=+to.stay||0; });
   R.skipped.forEach(k=>rows.push(`<tr class="ng"><td class="no"><i>×</i></td><td class="tm">—</td><td><b>${esc(k.s.name)}</b><div class="late">配達不可・別日配達を検討</div></td><td></td></tr>`));
-  return `<table class="dtab"><thead><tr><th>順</th><th>到着</th><th>配達先</th><th class="n">区間</th></tr></thead><tbody><tr class="back"><td class="no">発</td><td class="tm">${hm(t0)}</td><td>${esc(locs[0].name)}<div class="d">出発</div></td><td></td></tr>${rows.join('')}</tbody></table>`;
+  return `<table class="dtab"><thead><tr><th>順</th><th>到着</th><th>配達先</th><th class="n">区間</th></tr></thead><tbody><tr class="back"><td class="no">発</td><td class="tm">${hm(t0)}</td><td>${esc(locs[0].name)}</td><td></td></tr>${rows.join('')}</tbody></table>`;
 }
 function startMin(R,locs){
   const dp=R.dep.split(':').map(Number); const v=dp[0]*60+dp[1];
@@ -368,7 +369,7 @@ function outlook(R){
     cells+=`<button class="day ${cond}${k===0?' sel':''}${w===0?' sun':w===6?' sat':''}" data-d="${ymd(d)}" title="${act.length?'通常ルートに通行不可区間'+act.length+'件':'通常ルートで通行可'}">${'日月火水木金土'[w]}<b>${d.getMonth()+1}/${d.getDate()}</b><i></i></button>`;
   }
   const rainy=hits.filter(o=>o.f.properties.cat==='rain').length;
-  return `<div class="cal">${cells}</div><div class="calnote"><span style="color:var(--red)">●</span>通行不可区間あり　<span style="color:#f9ab00">●</span>大雨・大雪時のみ規制　<span style="color:var(--green)">●</span>規制なし${notes.length?'<br>'+notes.map(esc).join('<br>'):''}${rainy?`<br>通常ルート上に雨量規制区間 ${rainy}件`:''}</div>`;
+  return `<div class="cal">${cells}</div><div class="calnote"><span style="color:#c8102e">●</span>通行不可区間あり　<span style="color:#f9ab00">●</span>大雨・大雪時のみ規制　<span style="color:#0b7a55">●</span>規制なし${notes.length?'<br>'+notes.map(esc).join('<br>'):''}${rainy?`<br>通常ルート上に雨量規制区間 ${rainy}件`:''}</div>`;
 }
 function printRoute(R){
   const locs=(R.ret?[...R.stops,{...R.stops[0],back:true}]:R.stops).map(s=>s.back?s:{...s,...(STOPS[s.i]||{}),i:s.i});
@@ -417,7 +418,7 @@ function renderStops(){
     ${i?`<select class="stay" title="${P.stayName||'滞在'}時間" aria-label="${P.stayName||'滞在'}時間">${STAYS.map(v=>`<option value="${v}" ${+s.stay===v?'selected':''}>${v?(P.stayName||'滞在')+v+'分':'停車なし'}</option>`).join('')}</select>`:'<span></span>'}
     <span class="handle" title="ドラッグで並べ替え">${ICON.drag}</span>
     <button class="x" title="削除" aria-label="削除">${ICON.close}</button>
-    ${PURPOSE[purpose].want&&i?`<div class="wsub">${PURPOSE[purpose].want}<input type="time" class="want" value="${esc(s.want||'')}" aria-label="${PURPOSE[purpose].want}">${s.want?'':'<span>任意</span>'}</div>`:''}
+    ${PURPOSE[purpose].want&&i?`<div class="wsub">${PURPOSE[purpose].want}<input type="time" class="want" value="${esc(s.want||'')}" aria-label="${PURPOSE[purpose].want}"></div>`:''}
   </div>`).join('');
   $('wp').querySelectorAll('.wrow').forEach(row=>{
     const i=+row.dataset.i, inp=row.querySelector('input'), sug=row.querySelector('.sugg');
@@ -441,8 +442,8 @@ function suggest(i,inp,sug){
     const items=[];
     const zq=z2h(q);
     PLACES.filter(p=>z2h(p.n).includes(zq)).slice(0,4).forEach(p=>items.push({ic:ICON.star,name:p.n,k:'登録地点',x:p.x,y:p.y}));
-    if(HOSP) HOSP.features.filter(f=>z2h(f.properties.name).includes(zq)).slice(0,4).forEach(f=>items.push({ic:ICON.hosp,name:f.properties.name,k:'病院',x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));
-    if(FAC) FAC.features.filter(f=>z2h(f.properties.n).includes(zq)).slice(0,5).forEach(f=>items.push({ic:f.properties.k==='clinic'?ICON.hosp:ICON.pin,name:f.properties.n,k:FKIND[f.properties.k],x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));
+    if(HOSP&&SV!=='delivery') HOSP.features.filter(f=>z2h(f.properties.name).includes(zq)).slice(0,4).forEach(f=>items.push({ic:ICON.hosp,name:f.properties.name,k:'病院',x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));
+    if(FAC) FAC.features.filter(f=>(SV!=='delivery'||f.properties.k!=='clinic')&&z2h(f.properties.n).includes(zq)).slice(0,5).forEach(f=>items.push({ic:f.properties.k==='clinic'?ICON.hosp:ICON.pin,name:f.properties.n,k:FKIND[f.properties.k],x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));
     if(q.length>=2){ try{ const j=await (await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q))).json();
       j.filter(f=>/広島県/.test(f.properties.title)).slice(0,6).forEach(f=>items.push({ic:ICON.pin,name:f.properties.title.replace('広島県',''),k:'住所',x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]})); }catch(e){} }
     if(inp.value.trim()!==q||!inp.isConnected) return;
@@ -503,18 +504,18 @@ function renderExtra(){
   if(s0.x==null||SV==='delivery'){ el.innerHTML=''; return; }
   let items=[], title='', sub='';
   if(purpose==='ride'){
-    title='近隣の医療機関'; sub='出発地からの直線距離';
+    title='近隣の医療機関'; sub='';
     const med=[...HOSP.features.map(f=>({f,d:'病院',name:f.properties.name})),...(FAC?FAC.features.filter(f=>f.properties.k==='clinic').map(f=>({f,d:'診療所',name:f.properties.n})):[])];
     items=med.map(o=>({x:o.f.geometry.coordinates[0],y:o.f.geometry.coordinates[1],name:o.name,d:o.d,k:kmBetween(o.f.geometry.coordinates[0],o.f.geometry.coordinates[1],s0.x,s0.y)}))
       .filter(o=>o.k>0.3).sort((a,b)=>a.k-b.k).slice(0,6);
   } else {
     const c=cond(); const sc=[isWinter(c.date)?'winter':null,c.rain?'rain':null,'work'].filter(Boolean);
     const ms=MESH.features.map(f=>{const p=f.properties; const ctr=meshCenter(p.id); return {p,x:ctr[0],y:ctr[1],k:kmBetween(ctr[0],ctr[1],s0.x,s0.y)};}).filter(o=>o.k<=15&&o.p.base_min!=null);
-    { title='要配慮集落'; sub='15km圏・規制時の影響順';
+    { title='要配慮集落'; sub='15km圏';
       const sco=o=>{let w=0; for(const s of sc){const e=extraOf(o.p,s); if(e==='none') w=Math.max(w,999); else if(e!=null) w=Math.max(w,e);} return w;};
       items=ms.map(o=>({...o,w:sco(o)})).filter(o=>o.w>0).sort((a,b)=>b.w*b.p.p65-a.w*a.p.p65).slice(0,6)
         .map(o=>({...o,d:`65歳以上 ${fmtPop(o.p.p65)}人・${o.w>=999?'規制時 到達不可':'規制時 +'+Math.round(o.w)+'分'}`}));
-      if(!items.length){ items=ms.sort((a,b)=>b.p.base_min*b.p.p65-a.p.base_min*a.p.p65).slice(0,6).map(o=>({...o,d:`65歳以上 ${fmtPop(o.p.p65)}人・病院 ${fmtMin(o.p.base_min)}`})); sub='15km圏・病院所要時間順'; }
+      if(!items.length){ items=ms.sort((a,b)=>b.p.base_min*b.p.p65-a.p.base_min*a.p.p65).slice(0,6).map(o=>({...o,d:`65歳以上 ${fmtPop(o.p.p65)}人・病院 ${fmtMin(o.p.base_min)}`})); sub='15km圏'; }
     }
     items.forEach(o=>{ o.name=nameCache.get(o.p.id)||`${o.p.muni}（メッシュ${o.p.id}）`; });
   }
@@ -531,8 +532,8 @@ function renderExtraNames(){ clearTimeout(extraNameTimer); extraNameTimer=setTim
 function findLocal(q){
   const z=z2h(q);
   const p=PLACES.find(p=>z2h(p.n)===z)||PLACES.find(p=>z2h(p.n).includes(z)); if(p) return {x:p.x,y:p.y,name:p.n};
-  const f=FAC&&FAC.features.find(f=>z2h(f.properties.n)===z); if(f) return {x:f.geometry.coordinates[0],y:f.geometry.coordinates[1],name:f.properties.n};
-  const h=HOSP&&HOSP.features.find(f=>z2h(f.properties.name)===z); if(h) return {x:h.geometry.coordinates[0],y:h.geometry.coordinates[1],name:h.properties.name};
+  const f=FAC&&FAC.features.find(f=>(SV!=='delivery'||f.properties.k!=='clinic')&&z2h(f.properties.n)===z); if(f) return {x:f.geometry.coordinates[0],y:f.geometry.coordinates[1],name:f.properties.n};
+  const h=SV!=='delivery'&&HOSP&&HOSP.features.find(f=>z2h(f.properties.name)===z); if(h) return {x:h.geometry.coordinates[0],y:h.geometry.coordinates[1],name:h.properties.name};
   return null;
 }
 async function geocode(q){
@@ -565,7 +566,7 @@ const WD='日月火水木金土';
 let SCHED={days:null,freq:'w',span:56}, schedSeq=0;
 function renderSchedForm(R){
   const days=SCHED.days||[R.c.date.getDay()];
-  $('sched').innerHTML=`<div class="pex sched"><div class="hd">${SV==='delivery'?'配達日程表':'巡回日程表'}<span class="sub">${esc(PURPOSE[R.purpose].label)}・${md(R.c.date)}から</span></div>
+  $('sched').innerHTML=`<div class="pex sched"><div class="hd">${SV==='delivery'?'配達日程表':'巡回日程表'}<span class="sub">${md(R.c.date)}から</span></div>
     <div class="seg" id="sc-days" style="margin-top:8px">${[1,2,3,4,5,6,0].map(w=>`<button data-w="${w}" class="${days.includes(w)?'on':''}">${WD[w]}</button>`).join('')}</div>
     <div class="ctl2">
       <label class="field">頻度<select id="sc-freq"><option value="w">毎週</option><option value="2w">隔週</option><option value="13">第1・3週</option><option value="24">第2・4週</option><option value="1">第1週のみ</option></select></label>
@@ -633,7 +634,7 @@ function renderSimPts(){
   SIM.marks.forEach(m=>m.remove());
   SIM.marks=SIM.pts.map((p,i)=>{ const el=document.createElement('div'); el.className='simx'; el.textContent='×'; el.title='クリックで削除'; if(mode!=='diag') el.style.display='none';
     el.addEventListener('click',ev=>{ev.stopPropagation(); SIM.pts.splice(i,1); renderSimPts();}); return new maplibregl.Marker({element:el}).setLngLat([p.x,p.y]).addTo(map); });
-  $('sim-pts').textContent=SIM.pts.length?`通行止め地点 ${SIM.pts.length}件（×をクリックで削除）`:'';
+  $('sim-pts').textContent=SIM.pts.length?`通行止め地点 ${SIM.pts.length}件`:'';
   $('sim-run').disabled=!SIM.pts.length;
 }
 async function vMatrix(src,tgt,ex){
@@ -669,9 +670,9 @@ function renderSimRes(){
   const none=A.filter(r=>r.e==='none'); const pop=A.reduce((s,r)=>s+r.p.pop,0), p65=A.reduce((s,r)=>s+r.p.p65,0);
   const top=A.sort((a,b)=>(b.e==='none'?1e9:b.e*b.p.pop)-(a.e==='none'?1e9:a.e*a.p.pop)).slice(0,10);
   const box=(v,l)=>`<div><div class="v">${v}</div><div class="l">${l}</div></div>`;
-  $('sim-res').innerHTML=`<div class="kpi">${box(fmtPop(pop),'迂回対象人口')+box(fmtPop(p65),'うち65歳以上')+box(fmtPop(none.reduce((s,r)=>s+r.p.pop,0)),`到達不可（${none.length}集落）`)}</div>
+  $('sim-res').innerHTML=`<div class="kpi">${box(fmtPop(pop),'5分以上遅れる人')+box(fmtPop(p65),'うち65歳以上')+box(fmtPop(none.reduce((s,r)=>s+r.p.pop,0)),`到達不可（${none.length}集落）`)}</div>
     <div class="sumline">対象 ${SIM.n}集落中 ${A.length}集落で病院までの所要時間が5分以上増加${SIM.err?`・${SIM.err}区画は試算失敗`:''}</div>
-    ${top.length?`<table style="margin-top:6px"><thead><tr><th>市町</th><th class="n">人口</th><th class="n">通常</th><th class="n">規制時</th></tr></thead><tbody>${top.map(r=>`<tr class="click" data-id="${r.p.id}"><td>${esc(r.p.muni)}</td><td class="n">${fmtPop(r.p.pop)}</td><td class="n">${fmtMin(r.base)}</td><td class="n">${r.e==='none'?'<b style="color:#5b2a86">到達不可</b>':'+'+Math.round(r.e)+'分'}</td></tr>`).join('')}</tbody></table>`:''}
+    ${top.length?`<table style="margin-top:6px"><thead><tr><th>市町</th><th class="n">人口</th><th class="n">通常</th><th class="n">遅れ</th></tr></thead><tbody>${top.map(r=>`<tr class="click" data-id="${r.p.id}"><td>${esc(r.p.muni)}</td><td class="n">${fmtPop(r.p.pop)}</td><td class="n">${fmtMin(r.base)}</td><td class="n">${r.e==='none'?'<b style="color:#5b2a86">到達不可</b>':'+'+Math.round(r.e)+'分'}</td></tr>`).join('')}</tbody></table>`:''}
     <h3>保存済みルートへの影響</h3><div id="sim-routes" class="sub">確認中…</div>`;
   $('sim-res').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>focusMesh(tr.dataset.id));
 }
@@ -731,43 +732,48 @@ function demo(kind){
 // ===================== 地域診断 =====================
 function extraOf(p,s){ if(s==='base') return null; const v=p[s+'_min']; if(p[s+'_state']==='none') return 'none'; if(v==null) return null; const d=v-p.base_min; return d>=5?d:null; }
 function colorOf(p){
-  if(SIM.show&&SIM.res){ const r=SIM.res[p.id]; if(!r) return COLORS.ok; const e=r.sim==null?'none':r.sim-r.base; if(e==='none') return COLORS.none; if(e<5) return COLORS.ok; return e>=30?COLORS.c3:e>=15?COLORS.c2:COLORS.c1; }
+  if(SIM.show&&SIM.res){ const r=SIM.res[p.id]; if(!r) return COLORS.fade; const e=r.sim==null?'none':r.sim-r.base; if(e==='none') return COLORS.none; if(e<5) return COLORS.fade; return e>=30?COLORS.c3:e>=15?COLORS.c2:COLORS.c1; }
   if(scenario==='base'){ const b=p.base_min; if(b==null) return COLORS.ok; return b>=45?COLORS.c3:b>=30?COLORS.c2:b>=15?COLORS.c1:COLORS.ok; }
-  const e=extraOf(p,scenario); if(e==='none') return COLORS.none; if(e==null) return COLORS.ok; return e>=30?COLORS.c3:e>=15?COLORS.c2:COLORS.c1;
+  const e=extraOf(p,scenario); if(e==='none') return COLORS.none; if(e==null) return COLORS.fade; return e>=30?COLORS.c3:e>=15?COLORS.c2:COLORS.c1;
 }
 function legend(){
-  const items = scenario==='base'&&!(SIM.show&&SIM.res) ? [[COLORS.ok,'15分未満'],[COLORS.c1,'15〜30分'],[COLORS.c2,'30〜45分'],[COLORS.c3,'45分以上']]
-    : [[COLORS.ok,'影響なし'],[COLORS.c1,'+5〜15分'],[COLORS.c2,'+15〜30分'],[COLORS.c3,'+30分以上'],[COLORS.none,'到達不可']];
-  $('legend').innerHTML=`<span>${SIM.show&&SIM.res?'影響試算 所要時間増加':scenario==='base'?'病院所要時間':'所要時間増加'}</span>`+items.map(([c,t])=>`<span><i class="sw" style="background:${c}"></i>${t}</span>`).join('');
+  const sim=SIM.show&&SIM.res, base=scenario==='base'&&!sim;
+  const items = base ? [[COLORS.ok,'15分未満'],[COLORS.c1,'15〜30分'],[COLORS.c2,'30〜45分'],[COLORS.c3,'45分以上']]
+    : [[COLORS.fade,'遅れなし'],[COLORS.c1,'5〜15分'],[COLORS.c2,'15〜30分'],[COLORS.c3,'30分以上'],[COLORS.none,'病院に行けない']];
+  const title = sim ? '影響試算：病院までの遅れ' : base ? '通常時の病院までの所要時間' : `${WHEN[scenario]}の病院までの遅れ（通常時との差）`;
+  $('legend').innerHTML=`<div class="lgt">${title}</div>`+items.map(([c,t])=>`<span><i class="sw" style="background:${c}"></i>${t}</span>`).join('');
 }
 function recolor(){ MESH.features.forEach(f=>f.properties._c=colorOf(f.properties)); map.getSource('mesh').setData(MESH); legend(); kpi(); rank(); muni(); }
 const affected=()=>MESH.features.map(f=>f.properties).filter(p=>extraOf(p,scenario)!=null);
 function kpi(){
   const box=(v,l)=>`<div><div class="v">${v}</div><div class="l">${l}</div></div>`;
   if(scenario==='base'){ const ps=MESH.features.map(f=>f.properties).filter(p=>p.base_min!=null); const far=ps.filter(p=>p.base_min>=30);
-    $('kpi').innerHTML=box(fmtPop(ps.reduce((s,p)=>s+p.pop,0)),'対象人口')+box(fmtPop(far.reduce((s,p)=>s+p.pop,0)),'病院30分以上')+box(fmtPop(far.reduce((s,p)=>s+p.p65,0)),'うち65歳以上'); return; }
+    $('kpi').innerHTML=box(fmtPop(ps.reduce((s,p)=>s+p.pop,0)),'対象人口')+box(fmtPop(far.reduce((s,p)=>s+p.pop,0)),'病院まで30分以上')+box(fmtPop(far.reduce((s,p)=>s+p.p65,0)),'うち65歳以上'); return; }
   const a=affected(), none=a.filter(p=>extraOf(p,scenario)==='none');
-  $('kpi').innerHTML=box(fmtPop(a.reduce((s,p)=>s+p.pop,0)),'迂回対象人口')+box(fmtPop(a.reduce((s,p)=>s+p.p65,0)),'うち65歳以上')+box(fmtPop(none.reduce((s,p)=>s+p.pop,0)),`到達不可（${none.length}集落）`);
+  $('kpi').innerHTML=box(fmtPop(a.reduce((s,p)=>s+p.pop,0)),'5分以上遅れる人')+box(fmtPop(a.reduce((s,p)=>s+p.p65,0)),'うち65歳以上')+box(fmtPop(none.reduce((s,p)=>s+p.pop,0)),'病院に行けない人');
 }
 const score=p=>{const e=extraOf(p,scenario); if(e==null) return -1; return e==='none'?1e9+p.pop:p.pop*e;};
 function rank(){
   const tb=document.querySelector('#rank tbody'); if(!tb) return;
+  $('rank-h').textContent=scenario==='base'?'病院まで遠い集落（上位20）':`${WHEN[scenario]}に遅れが大きい集落（上位20）`;
+  document.querySelector('#rank thead').innerHTML=scenario==='base'?'<tr><th>市町</th><th class="n">人口</th><th class="n">所要時間</th></tr>':'<tr><th>市町</th><th class="n">人口</th><th class="n">通常</th><th class="n">遅れ</th></tr>';
   if(scenario==='base'){ const ps=MESH.features.map(f=>f.properties).filter(p=>p.base_min!=null).sort((a,b)=>b.base_min*b.pop-a.base_min*a.pop).slice(0,20);
-    tb.innerHTML=ps.map(p=>`<tr class="click" data-id="${p.id}"><td>${p.muni}</td><td class="n">${fmtPop(p.pop)}</td><td class="n">${fmtMin(p.base_min)}</td><td class="n">—</td></tr>`).join(''); }
+    tb.innerHTML=ps.map(p=>`<tr class="click" data-id="${p.id}"><td>${p.muni}</td><td class="n">${fmtPop(p.pop)}</td><td class="n">${fmtMin(p.base_min)}</td></tr>`).join(''); }
   else { const ps=affected().sort((a,b)=>score(b)-score(a)).slice(0,20);
-    tb.innerHTML=ps.map(p=>{const e=extraOf(p,scenario); return `<tr class="click" data-id="${p.id}"><td>${p.muni}</td><td class="n">${fmtPop(p.pop)}</td><td class="n">${fmtMin(p.base_min)}</td><td class="n">${e==='none'?'<b style="color:#5b2a86">到達不可</b>':'+'+Math.round(e)+'分'}</td></tr>`}).join('')||'<tr><td colspan="4" class="sub">該当なし</td></tr>'; }
+    tb.innerHTML=ps.map(p=>{const e=extraOf(p,scenario); return `<tr class="click" data-id="${p.id}"><td>${p.muni}</td><td class="n">${fmtPop(p.pop)}</td><td class="n">${fmtMin(p.base_min)}</td><td class="n">${e==='none'?'<b style="color:#5b2a86">行けない</b>':'+'+Math.round(e)+'分'}</td></tr>`}).join('')||'<tr><td colspan="4" class="sub">該当なし</td></tr>'; }
   tb.querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>focusMesh(tr.dataset.id));
 }
 function muni(){
   const g={}; for(const p of affected()){ const m=g[p.muni]||(g[p.muni]={pop:0,none:0,n:0}); m.pop+=p.pop; m.n++; if(extraOf(p,scenario)==='none') m.none+=p.pop; }
   const rows=Object.entries(g).sort((a,b)=>b[1].pop-a[1].pop);
   const mt=document.querySelector('#muni tbody'); if(!mt) return;
+  $('muni-wrap').classList.toggle('hidden',scenario==='base');
   mt.innerHTML = scenario==='base' ? '<tr><td colspan="4" class="sub">冬期・大雨・工事で表示</td></tr>'
    : rows.map(([k,v])=>`<tr><td>${k}</td><td class="n">${fmtPop(v.pop)}</td><td class="n">${fmtPop(v.none)}</td><td class="n">${v.n}</td></tr>`).join('')||'<tr><td colspan="4" class="sub">該当なし</td></tr>';
 }
 function karte(p){
   KARTE=p;
-  const row=s=>{const st=p[s+'_state'],v=p[s+'_min'],e=extraOf(p,s); const txt=st==='none'?'<b style="color:#5b2a86">到達不可</b>':(v==null||e==null?'変化なし':`${fmtMin(v)}（+${Math.round(e)}分）`); return `<tr><th>${S_LABEL[s]}</th><td>${txt}</td></tr>`;};
+  const row=s=>{const st=p[s+'_state'],v=p[s+'_min'],e=extraOf(p,s); const txt=st==='none'?'<b style="color:#5b2a86">病院に行けない</b>':(v==null||e==null?'遅れなし':`${fmtMin(v)}（+${Math.round(e)}分）`); return `<tr><th>${S_LABEL[s]}</th><td>${txt}</td></tr>`;};
   $('karte').innerHTML=`<div class="karte"><div class="hd"><div><b>集落カルテ</b><div class="sub">${esc(p.muni)}・メッシュ${esc(p.id)}</div></div><button class="iconbtn" id="karte-x" style="margin-left:auto" aria-label="閉じる">${ICON.close}</button></div>
     <table style="margin-top:6px"><tr><th>人口</th><td>${fmtPop(p.pop)}人（65歳以上 ${fmtPop(p.p65)}人）</td></tr><tr><th>最寄病院</th><td>${esc(p.hosp||'—')}</td></tr><tr><th>通常</th><td>${fmtMin(p.base_min)}（${p.base_km!=null&&p.base_km!=='null'?(+p.base_km).toFixed(1)+' km':'—'}）</td></tr>${row('winter')}${row('rain')}${row('work')}</table>
     <button class="btn" id="tonav">${ICON.pin}経由地に追加</button></div>`;
@@ -788,8 +794,8 @@ function regsList(){
   $('regstamp').textContent=`${md(selDate())}基準・${(REGS.updated||'—').replace(/（.*$/,'')}時点`;
 }
 function regPopup(p,ll){
-  const pop=new maplibregl.Popup({maxWidth:'280px'}).setLngLat(ll).setHTML(`<div class="pop"><div class="nm">${roadBadge(p.name)}</div><div class="d">${CAT[p.cat]}・${esc(periodText(p))}${p.cat==='work'&&p.kind?'<br>'+esc(p.kind):''}</div><span class="tag ${+p._act?'r':'g'}" style="margin-top:8px">${+p._act?'運行日 通行不可':'運行日 通行可'}</span><div class="bt"><button id="rp-sim">影響試算に追加</button></div></div>`).addTo(map);
-  $('rp-sim').onclick=()=>{ const f=REGS.features[+p.rid]; pop.remove(); if(!f) return; setMode('diag'); addSimPoint(f.geometry.coordinates[0],f.geometry.coordinates[1]); toast('影響試算の通行止め地点に追加'); };
+  const pop=new maplibregl.Popup({maxWidth:'280px'}).setLngLat(ll).setHTML(`<div class="pop"><div class="nm">${roadBadge(p.name)}</div><div class="d">${CAT[p.cat]}・${esc(periodText(p))}${p.cat==='work'&&p.kind?'<br>'+esc(p.kind):''}</div><span class="tag ${+p._act?'r':'g'}" style="margin-top:8px">${+p._act?'運行日 通行不可':'運行日 通行可'}</span>${SV!=='delivery'?'<div class="bt"><button id="rp-sim">影響試算に追加</button></div>':''}</div>`).addTo(map);
+  if(SV!=='delivery') $('rp-sim').onclick=()=>{ const f=REGS.features[+p.rid]; pop.remove(); if(!f) return; setMode('diag'); addSimPoint(f.geometry.coordinates[0],f.geometry.coordinates[1]); toast('影響試算の通行止め地点に追加'); };
 }
 
 // ===================== 画面モード・ボトムシート =====================
@@ -827,6 +833,15 @@ const HIRO_BOUNDS=[[131.55,33.7],[133.95,35.45]];
 const map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[]},center:[132.75,34.6],zoom:8.4,minZoom:7.4,maxBounds:HIRO_BOUNDS,attributionControl:{compact:true},preserveDrawingBuffer:true});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
 map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true}}),'top-right');
+// 地図記号（病院・診療所・通行止め）をキャンバスで描く
+function addIcons(){
+  const mk=(id,s,draw)=>{ if(map.hasImage(id)) return; const k=2, c=document.createElement('canvas'); c.width=c.height=s*k; const g=c.getContext('2d'); g.scale(k,k); draw(g,s);
+    map.addImage(id,{width:s*k,height:s*k,data:new Uint8Array(g.getImageData(0,0,s*k,s*k).data.buffer)},{pixelRatio:k}); };
+  const rr=(g,x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
+  mk('i-hosp',22,(g,s)=>{ rr(g,2,2,s-4,s-4,3); g.fillStyle='#0b7a55'; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke(); g.fillStyle='#fff'; g.fillRect(s/2-2,6,4,s-12); g.fillRect(6,s/2-2,s-12,4); });
+  mk('i-clinic',18,(g,s)=>{ g.beginPath(); g.arc(s/2,s/2,s/2-2,0,Math.PI*2); g.fillStyle='#fff'; g.fill(); g.lineWidth=2.5; g.strokeStyle='#0b7a55'; g.stroke(); g.fillStyle='#0b7a55'; g.fillRect(s/2-1.25,5,2.5,s-10); g.fillRect(5,s/2-1.25,s-10,2.5); });
+  mk('i-noentry',22,(g,s)=>{ g.beginPath(); g.arc(s/2,s/2,s/2-1.5,0,Math.PI*2); g.fillStyle='#c8102e'; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke(); g.fillStyle='#fff'; g.fillRect(5,s/2-2,s-10,4); });
+}
 function setBase(id){
   const b=BASES.find(x=>x.id===id)||BASES[0]; MAPSET.base=b.id; store('yk_map',MAPSET);
   if(map.getLayer('base')) map.removeLayer('base'); if(map.getSource('base')) map.removeSource('base');
@@ -839,8 +854,8 @@ function setBase(id){
 }
 function applyOverlays(){
   const vis=(l,v)=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',v?'visible':'none');
-  vis('mesh',mode==='diag'||MAPSET.mesh); vis('hill',MAPSET.hill);
-  vis('regs',MAPSET.regs||mode==='now'); vis('rlines',MAPSET.regs||mode==='now'); vis('hosp',MAPSET.hosp); vis('fac',MAPSET.fac); vis('places',MAPSET.places);
+  vis('mesh',SV!=='delivery'&&(mode==='diag'||MAPSET.mesh)); vis('hill',MAPSET.hill);
+  vis('regs',MAPSET.regs||mode==='now'); vis('regs-x',MAPSET.regs||mode==='now'); vis('rlines',MAPSET.regs||mode==='now'); vis('hosp',SV!=='delivery'&&MAPSET.hosp); vis('fac',MAPSET.fac); vis('fac-clinic',SV!=='delivery'&&MAPSET.fac); vis('places',MAPSET.places);
   $('ov-fac').checked=MAPSET.fac; $('ov-places').checked=MAPSET.places;
   ['rt-today','rt-normal','rt-casing','blocked'].forEach(l=>vis(l,mode!=='diag'));
   $('ov-regs').checked=MAPSET.regs; $('ov-hosp').checked=MAPSET.hosp; $('ov-hill').checked=MAPSET.hill; $('ov-mesh').checked=MAPSET.mesh;
@@ -873,15 +888,19 @@ map.on('load', async ()=>{
   map.addLayer({id:'rt-normal',type:'line',source:'rt-normal',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#80868b','line-width':4,'line-dasharray':[1,1.6],'line-opacity':0.9}});
   map.addLayer({id:'rt-casing',type:'line',source:'rt-today',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':CASING,'line-width':9}});
   map.addLayer({id:'rt-today',type:'line',source:'rt-today',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':ROUTE_COLOR,'line-width':6}});
-  const catColor=['match',['get','cat'],'winter','#4f6fae','snow','#6f5aa0','rain','#00704f','work','#c26a00','#888'];
+  addIcons();
+  const catColor=['match',['get','cat'],'winter','#4f6fae','snow','#7a5ea8','rain','#1f8fb3','work','#c26a00','#888'];
   const act=['==',['get','_act'],1];
   if(LINES){ map.addSource('rlines',{type:'geojson',data:LINES}); map.addLayer({id:'rlines',type:'line',source:'rlines',paint:{'line-color':['case',act,'#c8102e',catColor],'line-width':['case',act,4,2],'line-opacity':['case',act,0.9,0.45]}}); }
   map.addSource('regs',{type:'geojson',data:REGS});
-  map.addLayer({id:'regs',type:'circle',source:'regs',paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,['case',act,5,2.5],13,['case',act,9,5]],'circle-stroke-width':['case',act,3,1],'circle-stroke-color':['case',act,'#c8102e','#fff'],'circle-color':['case',act,'#fff',catColor],'circle-opacity':['case',act,1,0.7]}});
+  map.addLayer({id:'regs',type:'circle',source:'regs',filter:['!=',['get','_act'],1],paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,2.5,13,5],'circle-stroke-width':1,'circle-stroke-color':'#fff','circle-color':catColor,'circle-opacity':0.8}});
+  map.addLayer({id:'regs-x',type:'symbol',source:'regs',filter:['==',['get','_act'],1],layout:{'icon-image':'i-noentry','icon-size':['interpolate',['linear'],['zoom'],7,0.6,12,0.9,15,1.1],'icon-allow-overlap':true}});
   map.addLayer({id:'blocked',type:'circle',source:'blocked',paint:{'circle-radius':13,'circle-color':'rgba(255,255,255,0.7)','circle-stroke-color':'#c8102e','circle-stroke-width':4}});
   map.addSource('hosp',{type:'geojson',data:HOSP});
-  map.addLayer({id:'hosp',type:'circle',source:'hosp',paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,2.5,13,6],'circle-color':'#fff','circle-stroke-color':'#c8102e','circle-stroke-width':2}});
-  if(FAC){ map.addSource('fac',{type:'geojson',data:FAC}); map.addLayer({id:'fac',type:'circle',source:'fac',minzoom:10,paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,2.5,14,5.5],'circle-color':['match',['get','k'],'clinic','#fce8e6','office','#e8eaed','post','#fef7e0','#fff'],'circle-stroke-color':['match',['get','k'],'clinic','#d93025','office','#5f6368','post','#e37400','#888'],'circle-stroke-width':1.5}},'hosp'); }
+  map.addLayer({id:'hosp',type:'symbol',source:'hosp',layout:{'icon-image':'i-hosp','icon-size':['interpolate',['linear'],['zoom'],7,0.5,11,0.8,14,1],'icon-allow-overlap':true}});
+  if(FAC){ map.addSource('fac',{type:'geojson',data:FAC});
+    map.addLayer({id:'fac',type:'circle',source:'fac',minzoom:10,filter:['!=',['get','k'],'clinic'],paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,2.5,14,5],'circle-color':['match',['get','k'],'office','#5f6368','post','#9a6b3f','#888'],'circle-stroke-color':'#fff','circle-stroke-width':1.5}},'hosp');
+    map.addLayer({id:'fac-clinic',type:'symbol',source:'fac',minzoom:10,filter:['==',['get','k'],'clinic'],layout:{'icon-image':'i-clinic','icon-size':['interpolate',['linear'],['zoom'],10,0.55,14,0.9],'icon-allow-overlap':true}},'hosp'); }
   map.addSource('places',{type:'geojson',data:placesFC()});
   map.addLayer({id:'places',type:'circle',source:'places',paint:{'circle-radius':6,'circle-color':'#6b3fa0','circle-stroke-color':'#fff','circle-stroke-width':2}});
   setBase(MAPSET.base); applyOverlays();
@@ -890,20 +909,20 @@ map.on('load', async ()=>{
     if(SIM.picking&&mode==='diag'){ addSimPoint(e.lngLat.lng,e.lngLat.lat); return; }
     $('layercard').classList.add('hidden'); $('btn-layers').classList.remove('on');
     const near=[[e.point.x-7,e.point.y-7],[e.point.x+7,e.point.y+7]];
-    const rf=visible('regs')?map.queryRenderedFeatures(near,{layers:['regs']}):[];
+    const rl=['regs','regs-x'].filter(visible); const rf=rl.length?map.queryRenderedFeatures(near,{layers:rl}):[];
     if(rf.length){ regPopup(rf[0].properties,rf[0].geometry.coordinates); return; }
     const lf=visible('rlines')?map.queryRenderedFeatures(near,{layers:['rlines']}):[];
     if(lf.length){ const f=REGS.features[lf[0].properties.rid]; if(f){ regPopup(f.properties,[e.lngLat.lng,e.lngLat.lat]); return; } }
     if(mode==='diag'){ const mf=map.queryRenderedFeatures(e.point,{layers:['mesh']}); if(mf.length) karte(mf[0].properties); return; }
-    const lays=['places','hosp','fac'].filter(visible);
+    const lays=['places','hosp','fac','fac-clinic'].filter(visible);
     const poi=lays.length?map.queryRenderedFeatures(near,{layers:lays})[0]:null;
     const ll=poi?{lng:poi.geometry.coordinates[0],lat:poi.geometry.coordinates[1]}:e.lngLat;
     let name=poi?(poi.properties.n||poi.properties.name):null;
     const isPlace=poi&&poi.layer.id==='places';
     const kind=poi?(isPlace?'登録地点':poi.layer.id==='hosp'?'病院':FKIND[poi.properties.k]+(poi.properties.a?'・'+poi.properties.a:'')):'';
-    const pop=new maplibregl.Popup({maxWidth:'270px'}).setLngLat(ll).setHTML(`<div class="pop"><div class="nm" id="pp-nm">${name?esc(name):'住所取得中…'}</div><div class="d">${kind?esc(kind):ll.lat.toFixed(5)+', '+ll.lng.toFixed(5)}</div><div class="bt"><button id="pp-s">出発地に設定</button><button class="p" id="pp-v">経由地に追加</button></div><div class="bt" style="margin-top:6px"><button id="pp-r">${isPlace?'登録解除':ICON.star.replace('class="i s"','class="i s" style="width:13px;height:13px;vertical-align:-2px"')+' 地点登録'}</button></div></div>`).addTo(map);
+    const pop=new maplibregl.Popup({maxWidth:'270px'}).setLngLat(ll).setHTML(`<div class="pop"><div class="nm" id="pp-nm">${name?esc(name):'住所取得中…'}</div>${kind?`<div class="d">${esc(kind)}</div>`:''}<div class="bt"><button id="pp-s">${SV==='delivery'?'配送拠点':'出発地'}に設定</button><button class="p" id="pp-v">経由地に追加</button></div><div class="bt" style="margin-top:6px"><button id="pp-r">${isPlace?'登録解除':ICON.star.replace('class="i s"','class="i s" style="width:13px;height:13px;vertical-align:-2px"')+' 地点登録'}</button></div></div>`).addTo(map);
     const set=fn=>{pop.remove(); if(mode!=='nav') setMode('nav'); fn();};
-    $('pp-s').onclick=()=>set(()=>setStop(0,ll.lng,ll.lat,name||'出発地'));
+    $('pp-s').onclick=()=>set(()=>setStop(0,ll.lng,ll.lat,name||(SV==='delivery'?'配送拠点':'出発地')));
     $('pp-v').onclick=()=>set(()=>addViaAt(ll.lng,ll.lat,name));
     $('pp-r').onclick=()=>{ pop.remove();
       if(isPlace){ PLACES.splice(+poi.properties.i,1); savePlaces(); toast('登録解除'); return; }
@@ -911,11 +930,11 @@ map.on('load', async ()=>{
       PLACES.push({n:n.trim(),x:+(+ll.lng).toFixed(6),y:+(+ll.lat).toFixed(6)}); savePlaces(); toast('地点登録完了'); };
     if(!name){ name=await placeName(ll.lng,ll.lat); const el=$('pp-nm'); if(el) el.textContent=name||'指定地点'; }
   });
-  ['regs','hosp','mesh','places',...(FAC?['fac']:[]),...(LINES?['rlines']:[])].forEach(l=>{map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');});
+  ['regs','regs-x','hosp','mesh','places',...(FAC?['fac','fac-clinic']:[]),...(LINES?['rlines']:[])].forEach(l=>{map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');});
   $('about-stamp').textContent=`規制情報：${(REGS.updated||'—').replace(/（.*$/,'')}時点${LINES?'':'（区間中央で判定）'}`;
   refreshRegState(); recolor(); renderSaved(); renderStops(); renderExtra(); scheduleRoute();
   const h=location.hash.match(/r=([^&]+)/); if(h){ try{loadState(JSON.parse(decodeURIComponent(h[1])));}catch(e){} }
-  const mm=location.hash.match(/mode=(diag|now)/); if(mm) setMode(mm[1]);
+  const mm=location.hash.match(/mode=(diag|now)/); if(mm&&!(SV==='delivery'&&mm[1]==='diag')) setMode(mm[1]);
 });
 
 // ===================== 操作 =====================
