@@ -24,7 +24,7 @@
   .logo svg{width:28px;height:28px;fill:#fff}
   h1{font-size:26px;margin:0;letter-spacing:.06em}
   header p{margin:2px 0 0;font-size:13px;letter-spacing:.1em;opacity:.9}
-  main .wrap{padding-top:28px;padding-bottom:28px}
+  main .wrap{padding-top:28px;padding-bottom:36px}
   .lead{font-size:14px;color:var(--sub);margin:0 0 18px}
   .svc{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   .card{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);transition:transform .12s,box-shadow .12s}
@@ -58,7 +58,6 @@
   <div><h1>やまみちカルテ</h1><p>広島県 中山間地域 運行支援</p></div>
 </div></header>
 <main><div class="wrap">
-  <p class="lead">DoboXの通行規制情報を使い、通れない道を避けたルートを作ります。用途を選んでください。</p>
   <div class="svc">
     <a class="card visit" href="visit.html">
       <div class="band"><svg viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg><div><b>訪問診療・通院送迎</b><small>やまみち訪問診療</small></div></div>
@@ -86,7 +85,6 @@
     <a href="visit.html#mode=diag"><b>地域診断</b>規制時に病院まで遠回りになる集落</a>
     <div><b>データ</b><span id="stamp">DoboX・国土数値情報・国土地理院・OpenStreetMap</span></div>
   </div>
-  <footer>所要時間は目安です。実際の通行は、現地の規制表示と道路管理者の発表に従ってください。<br>DoboXデータチャレンジ2026 応募作品</footer>
 </div></main>
 <script>
   fetch('data/regs.geojson').then(r=>r.json()).then(j=>{ const n=j.features.length; document.getElementById('stamp').textContent=`規制情報 ${n}区間（${(j.updated||'').replace(/（.*$/,'')}時点）`; }).catch(()=>{});
