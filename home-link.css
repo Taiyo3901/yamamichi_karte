@@ -1,0 +1,37 @@
+.home-link {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 9px;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.topbar .home-link {
+  color: var(--nav-accent);
+}
+
+.home-link:hover,
+.home-link:focus-visible {
+  background: #ffffff1f;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.home-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.home-link .arrow {
+  font-size: 16px;
+  line-height: 1;
+}

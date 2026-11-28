@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<link rel="stylesheet" href="home-link.css">
+<link rel="stylesheet" href="minimap.css">
 <style>
   :root{
     --ink:#1b1f24; --sub:#525a64; --line:#c5cbd3; --line2:#e3e6ea; --bg:#f1f2f4; --panel:#fff;
@@ -27,14 +29,11 @@
   /* パネル（左の帯） */
   .panel{position:absolute;top:0;left:0;bottom:0;width:var(--pw);background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:5}
   .grab{display:none}
-  .phead{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--blue);color:#fff;border-bottom:3px solid var(--green)}
   .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:.04em}
   .brand .logo{width:30px;height:30px;border:2px solid #fff;border-radius:3px;display:flex;align-items:center;justify-content:center}
   .brand small{display:block;font-size:11px;font-weight:400;letter-spacing:.08em;opacity:.85;margin-top:1px}
   .iconbtn{border:none;background:none;width:34px;height:34px;border-radius:2px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sub);flex:none}
   .iconbtn:hover{background:var(--bg)}
-  .phead .iconbtn{margin-left:auto;color:#fff}
-  .phead .iconbtn:hover{background:rgba(255,255,255,.15)}
   .modes{display:flex;border-bottom:1px solid var(--line);background:var(--bg)}
   .modes button{flex:1;border:none;border-right:1px solid var(--line);background:none;padding:10px 4px;font-size:13px;font-weight:700;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
   .modes button:last-child{border-right:none}
@@ -267,7 +266,6 @@
     .panel.drag{transition:none}
     .grab{display:block;padding:6px 0 4px;cursor:grab;touch-action:none;background:var(--blue)}
     .grab::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.6);margin:0 auto}
-    .phead{padding-top:4px;touch-action:none}
     .brand small{display:none}
     .layercard{right:10px;left:10px;width:auto;top:184px}
     .maplegend{display:none}
@@ -275,27 +273,26 @@
   }
 
   /* 訪問診療：医療の緑 */
-  :root{--blue:#0b6b50;--blue-d:#07503b;--blue-s:#e5f2ed;--green:#1e50a2}
-  .phead{border-bottom-color:#1e50a2}
-  a.brand{color:#fff;text-decoration:none}
-  .modes button.on{box-shadow:inset 0 3px 0 var(--blue)}
+  :root{--blue:#0b6b50;--blue-d:#07503b;--blue-s:#e5f2ed;--green:#1e50a2;--service-accent:#78efa3;--minimap-view:#087343}
   .tag.g{background:var(--blue)}
 </style>
+<link rel="stylesheet" href="service-layout.css">
 </head>
 <body>
+<header class="topbar" id="phead">
+  <a class="home-link" href="index.html"><span class="arrow" aria-hidden="true">←</span>ホームに戻る</a>
+  <div class="brand"><span class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg></span><span>やまみち訪問診療<small>やまみちカルテ ／ 訪問診療・通院送迎</small></span></div>
+  <nav class="modes">
+    <button data-m="nav" class="on" data-l="訪問計画">訪問計画</button>
+    <button data-m="now">規制情報</button>
+    <button data-m="diag">地域診断</button>
+  </nav>
+  <button class="iconbtn" id="btn-info" title="概要・出典" aria-label="概要・出典"><svg class="i" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></button>
+</header>
 <div id="map"></div>
 
 <div class="panel" id="panel">
   <div class="grab" id="grab"></div>
-  <div class="phead" id="phead">
-    <a class="brand" href="./" title="サービス選択へ"><span class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg></span><span>やまみち訪問診療<small>やまみちカルテ ／ 訪問診療・通院送迎</small></span></a>
-    <button class="iconbtn" id="btn-info" title="概要・出典" aria-label="概要・出典"><svg class="i" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></button>
-  </div>
-  <nav class="modes">
-    <button data-m="nav" class="on" data-l="訪問計画"><svg class="i s" viewBox="0 0 24 24"><path d="M21.71 11.29l-9-9a1 1 0 00-1.42 0l-9 9a1 1 0 000 1.42l9 9a1 1 0 001.42 0l9-9a1 1 0 000-1.42zM14 14.5V12h-4v3H8v-4a1 1 0 011-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg>訪問計画</button>
-    <button data-m="diag"><svg class="i s" viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm13 0h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg>地域診断</button>
-    <button data-m="now"><svg class="i s" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>規制情報</button>
-  </nav>
   <div class="pbody" id="pbody">
 
     <!-- ルート -->
@@ -415,6 +412,7 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>window.SERVICE='visit';</script>
+<script src="minimap.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -814,7 +814,11 @@ function setSheet(s){ sheetState=s; if(isMobile()) $('panel').style.setProperty(
   const up=()=>{ if(!drag) return; drag=false; P.classList.remove('drag');
     if(!moved){ setSheet(sheetState==='peek'?'half':sheetState==='half'?'full':'peek'); return; }
     const h=P.offsetHeight; let best='peek'; for(const o of ['peek','half','full']) if(Math.abs(sheetH(o)-h)<Math.abs(sheetH(best)-h)) best=o; setSheet(best); };
-  ['grab','phead'].forEach(id=>{const el=$(id); el.addEventListener('pointerdown',down); el.addEventListener('pointermove',move); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);});
+  const handle=$('grab');
+  handle.addEventListener('pointerdown',down);
+  handle.addEventListener('pointermove',move);
+  handle.addEventListener('pointerup',up);
+  handle.addEventListener('pointercancel',up);
   addEventListener('resize',()=>setSheet(sheetState));
 })();
 
@@ -860,7 +864,7 @@ map.on('load', async ()=>{
   map.addSource('hill',{type:'raster',tiles:['https://cyberjapandata.gsi.go.jp/xyz/hillshademap/{z}/{x}/{y}.png'],tileSize:256,maxzoom:16,attribution:GSI});
   map.addLayer({id:'hill',type:'raster',source:'hill',paint:{'raster-opacity':0.35}});
   const PREF=await fetch('data/pref.geojson').then(r=>r.ok?r.json():null).catch(()=>null);
-  if(PREF){ map.addSource('pref',{type:'geojson',data:PREF});
+  if(PREF){ addOverviewMap(map,PREF,$('panel')); map.addSource('pref',{type:'geojson',data:PREF});
     map.addLayer({id:'pref-mask',type:'fill',source:'pref',filter:['==',['get','k'],'mask'],paint:{'fill-color':'#dde1e6','fill-opacity':0.88}});
     map.addLayer({id:'pref-line',type:'line',source:'pref',filter:['==',['get','k'],'line'],paint:{'line-color':'#3f4752','line-width':1.6}}); }
   map.addSource('mesh',{type:'geojson',data:MESH});

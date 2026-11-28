@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<link rel="stylesheet" href="home-link.css">
+<link rel="stylesheet" href="minimap.css">
 <style>
   :root{
     --ink:#1b1f24; --sub:#525a64; --line:#c5cbd3; --line2:#e3e6ea; --bg:#f1f2f4; --panel:#fff;
@@ -27,14 +29,11 @@
   /* パネル（左の帯） */
   .panel{position:absolute;top:0;left:0;bottom:0;width:var(--pw);background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:5}
   .grab{display:none}
-  .phead{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--blue);color:#fff;border-bottom:3px solid var(--green)}
   .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:.04em}
   .brand .logo{width:30px;height:30px;border:2px solid #fff;border-radius:3px;display:flex;align-items:center;justify-content:center}
   .brand small{display:block;font-size:11px;font-weight:400;letter-spacing:.08em;opacity:.85;margin-top:1px}
   .iconbtn{border:none;background:none;width:34px;height:34px;border-radius:2px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sub);flex:none}
   .iconbtn:hover{background:var(--bg)}
-  .phead .iconbtn{margin-left:auto;color:#fff}
-  .phead .iconbtn:hover{background:rgba(255,255,255,.15)}
   .modes{display:flex;border-bottom:1px solid var(--line);background:var(--bg)}
   .modes button{flex:1;border:none;border-right:1px solid var(--line);background:none;padding:10px 4px;font-size:13px;font-weight:700;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
   .modes button:last-child{border-right:none}
@@ -267,7 +266,6 @@
     .panel.drag{transition:none}
     .grab{display:block;padding:6px 0 4px;cursor:grab;touch-action:none;background:var(--blue)}
     .grab::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.6);margin:0 auto}
-    .phead{padding-top:4px;touch-action:none}
     .brand small{display:none}
     .layercard{right:10px;left:10px;width:auto;top:184px}
     .maplegend{display:none}
@@ -275,19 +273,8 @@
   }
 
   /* ===== 配達：黒と黄（警戒標識・物流） ===== */
-  :root{--blue:#2a2f36;--blue-d:#111418;--blue-s:#fff4c2;--green:#f5c400;--pw:430px;--tb:58px}
+  :root{--blue:#2a2f36;--blue-d:#111418;--blue-s:#fff4c2;--green:#f5c400}
   body{background:#e9eaec}
-  .topbar{position:absolute;top:0;left:0;right:0;height:var(--tb);background:#1d2126;color:#fff;display:flex;align-items:stretch;z-index:7;border-bottom:4px solid var(--yellow)}
-  .topbar .brand{padding:0 16px;display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;background:#111418}
-  .topbar .brand .logo{border-color:var(--yellow);color:var(--yellow)}
-  .topbar .brand small{color:#c5cbd3}
-  .topbar .modes{background:none;border:none;margin-left:8px}
-  .topbar .modes button{color:#c5cbd3;border-right:1px solid #3a4048;padding:0 18px;font-size:14px}
-  .topbar .modes button.on{background:var(--yellow);color:#000;box-shadow:none}
-  .topbar .iconbtn{color:#fff;margin:auto 10px auto auto}
-  .topbar .iconbtn:hover{background:rgba(255,255,255,.12)}
-  #map{top:var(--tb);left:0;right:var(--pw)}
-  .panel{top:var(--tb);left:auto;right:0;width:var(--pw);border-right:none;border-left:1px solid var(--line)}
   .seg button.on,.chip.on{background:var(--yellow);color:#000;border-color:#d9ad00}
   .seg{border-color:#2a2f36} .seg button{color:#2a2f36;border-color:#2a2f36}
   h3{border-left-color:var(--yellow)}
@@ -321,30 +308,15 @@
   .marker .pin{background:#2a2f36} .marker .pin::before{border-top-color:#2a2f36}
   .marker b{color:var(--yellow)}
   .marker.start .pin{background:var(--yellow)} .marker.start .pin::before{border-top-color:var(--yellow)} .marker.start b{color:#000}
-  .mbtn{top:calc(var(--tb) + 136px);right:calc(var(--pw) + 10px)}
-  .layercard{top:calc(var(--tb) + 136px);right:calc(var(--pw) + 56px)}
-  .maplegend{right:calc(var(--pw) + 10px)}
   .tag.g{background:#0b6b50;color:#fff}
   .dsum + .routes .rt:not(.alt) .tm{display:none}
-  .toast{left:calc((100% - var(--pw))/2)}
-  @media (max-width:760px){
-    :root{--pw:0px;--tb:48px}
-    .topbar .brand>span:last-child{display:none}
-    .topbar .brand{padding:0 10px}
-    .topbar .modes{margin-left:0}
-    .topbar .modes button{padding:0 10px;font-size:12px;white-space:nowrap}
-    .topbar .iconbtn{margin-right:4px}
-    .layercard{top:calc(var(--tb) + 184px);left:10px;right:10px;width:auto}
-    #map{right:0}
-    .panel{top:auto;width:auto;left:0;border-left:none}
-    .grab{background:#1d2126}
-    .toast{left:50%}
-  }
 </style>
+<link rel="stylesheet" href="service-layout.css">
 </head>
 <body>
 <header class="topbar" id="phead">
-  <a class="brand" href="./" title="サービス選択へ"><span class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg></span><span>やまみち配達便<small>やまみちカルテ ／ 配達ルート</small></span></a>
+  <a class="home-link" href="index.html"><span class="arrow" aria-hidden="true">←</span>ホームに戻る</a>
+  <div class="brand"><span class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg></span><span>やまみち配達便<small>やまみちカルテ ／ 配達ルート</small></span></div>
   <nav class="modes">
     <button data-m="nav" class="on">配達計画</button>
     <button data-m="now">規制情報</button>
@@ -469,6 +441,7 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>window.SERVICE='delivery';</script>
+<script src="minimap.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
