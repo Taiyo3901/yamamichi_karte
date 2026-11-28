@@ -91,7 +91,7 @@
   .chip:disabled{opacity:.45;cursor:default}
   .condnote{font-size:12px;color:var(--sub);margin-top:6px}
   .empty{margin-top:14px;padding:12px;border:1px dashed var(--line);font-size:13px;color:var(--sub);line-height:1.7}
-  .empty .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .empty .row{display:flex;gap:6px;flex-wrap:wrap}
 
   /* 結果 */
   .loading{display:flex;align-items:center;gap:10px;padding:16px 2px;color:var(--sub);font-size:13px}
@@ -159,6 +159,10 @@
   .kpi .l{font-size:11px;color:var(--sub)}
   .legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--sub);margin-top:8px}
   .legend span{display:inline-flex;align-items:center;gap:4px}
+  .legend .lgt{width:100%;font-weight:700;color:var(--ink)}
+  #scenario{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+  #scenario button{padding:7px 2px;font-size:12px}
+  .legend .sw{border:1px solid rgba(0,0,0,.08)}
   .sw{width:12px;height:12px;display:inline-block}
   table{width:100%;border-collapse:collapse;font-size:12px}
   th,td{border-bottom:1px solid var(--line2);padding:6px 4px;text-align:left;vertical-align:top}
@@ -288,7 +292,7 @@
 <div class="panel" id="panel">
   <div class="grab" id="grab"></div>
   <div class="phead" id="phead">
-    <a class="brand" href="./" title="サービス選択へ"><span class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg></span><span>やまみち訪問診療<small>やまみちカルテ ／ 訪問診療・通院送迎</small></span></a>
+    <a class="brand" href="./" title="サービス選択へ"><span class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg></span><span>やまみち訪問診療</span></a>
     <button class="iconbtn" id="btn-info" title="概要・出典" aria-label="概要・出典"><svg class="i" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></button>
   </div>
   <nav class="modes">
@@ -318,7 +322,6 @@
       </div>
       <div class="condnote" id="condnote"></div>
       <div class="empty" id="empty">
-        出発地（病院・診療所）と訪問先を検索、または地図をクリックして設定。
         <div class="row"><button class="chip" id="demo1">サンプル：西城 訪問診療</button></div>
       </div>
       <div id="result"></div>
@@ -329,9 +332,24 @@
 
     <!-- 地域診断 -->
     <section id="pane-diag" class="hidden">
-      <div class="pex" id="simcard" style="margin-top:0">
-        <div class="hd">工事規制の影響試算</div>
-        <div class="ctl2">
+      <div class="seg" id="scenario">
+        <button data-s="base" class="on">病院までの時間</button>
+        <button data-s="winter">冬期の遅れ</button>
+        <button data-s="rain">大雨の遅れ</button>
+        <button data-s="work">工事の遅れ</button>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="kpi" id="kpi"></div>
+      <div id="karte"></div>
+      <h3 id="rank-h">病院まで遠い集落（上位20）</h3>
+      <table id="rank"><thead></thead><tbody></tbody></table>
+      <div id="muni-wrap" class="hidden">
+        <h3>市町別</h3>
+        <table id="muni"><thead><tr><th>市町</th><th class="n">遅れる人</th><th class="n">行けない人</th><th class="n">集落数</th></tr></thead><tbody></tbody></table>
+      </div>
+      <h3>工事規制の影響試算</h3>
+      <div class="pex" id="simcard">
+                <div class="ctl2">
           <button class="chip" id="sim-pick">通行止め地点を指定</button>
           <label class="field">範囲<select id="sim-r"><option value="8">8km</option><option value="12" selected>12km</option><option value="20">20km</option></select></label>
           <button class="chip on" id="sim-run" disabled>試算</button>
@@ -340,20 +358,6 @@
         <div class="sub" id="sim-pts" style="margin-top:6px"></div>
         <div id="sim-res"></div>
       </div>
-      <h3>規制時の影響</h3>
-      <div class="seg" id="scenario">
-        <button data-s="winter" class="on">冬期</button>
-        <button data-s="rain">大雨</button>
-        <button data-s="work">工事</button>
-        <button data-s="base">通常</button>
-      </div>
-      <div class="legend" id="legend"></div>
-      <div class="kpi" id="kpi"></div>
-      <div id="karte"></div>
-      <h3>優先支援集落（上位20）</h3>
-      <table id="rank"><thead><tr><th>市町</th><th class="n">人口</th><th class="n">通常</th><th class="n">規制時</th></tr></thead><tbody></tbody></table>
-      <h3>市町別集計</h3>
-      <table id="muni"><thead><tr><th>市町</th><th class="n">迂回人口</th><th class="n">到達不可</th><th class="n">集落数</th></tr></thead><tbody></tbody></table>
     </section>
 
     <!-- 規制情報 -->
