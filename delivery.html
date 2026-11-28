@@ -352,7 +352,6 @@
   <nav class="modes">
     <button data-m="nav" class="on">配達計画</button>
     <button data-m="now">規制情報</button>
-    <button data-m="diag">地域診断</button>
   </nav>
   <button class="iconbtn" id="btn-info" title="概要・出典" aria-label="概要・出典"><svg class="i" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></button>
 </header>
@@ -388,34 +387,6 @@
       <div id="pextra"></div>
       <div id="savedwrap" class="hidden"><h3>保存済みルート</h3><div class="saved" id="saved"></div></div>
     </section>
-    <section id="pane-diag" class="hidden">
-      <div class="seg" id="scenario">
-        <button data-s="base" class="on">病院までの時間</button>
-        <button data-s="winter">冬期の遅れ</button>
-        <button data-s="rain">大雨の遅れ</button>
-        <button data-s="work">工事の遅れ</button>
-      </div>
-      <div class="legend" id="legend"></div>
-      <div class="kpi" id="kpi"></div>
-      <div id="karte"></div>
-      <h3 id="rank-h">病院まで遠い集落（上位20）</h3>
-      <table id="rank"><thead></thead><tbody></tbody></table>
-      <div id="muni-wrap" class="hidden">
-        <h3>市町別</h3>
-        <table id="muni"><thead><tr><th>市町</th><th class="n">遅れる人</th><th class="n">行けない人</th><th class="n">集落数</th></tr></thead><tbody></tbody></table>
-      </div>
-      <h3>工事規制の影響試算</h3>
-      <div class="pex" id="simcard">
-                <div class="ctl2">
-          <button class="chip" id="sim-pick">通行止め地点を指定</button>
-          <label class="field">範囲<select id="sim-r"><option value="8">8km</option><option value="12" selected>12km</option><option value="20">20km</option></select></label>
-          <button class="chip on" id="sim-run" disabled>試算</button>
-          <button class="chip" id="sim-clear">クリア</button>
-        </div>
-        <div class="sub" id="sim-pts" style="margin-top:6px"></div>
-        <div id="sim-res"></div>
-      </div>
-    </section>
     <section id="pane-now" class="hidden">
       <label class="search"><svg class="i s" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><input type="search" id="q" placeholder="路線名検索（例：433）"></label>
       <div class="seg" id="regcat" style="margin-top:10px">
@@ -433,40 +404,34 @@
   <div class="bases" id="bases"></div>
   <div class="ovs">
     <label>通行規制区間<span class="switch"><input type="checkbox" id="ov-regs" checked></span></label>
-    <label>医療機関<span class="switch"><input type="checkbox" id="ov-hosp" checked></span></label>
     <label>陰影起伏<span class="switch"><input type="checkbox" id="ov-hill"></span></label>
-    <label>施設（診療所・役場・郵便局）<span class="switch"><input type="checkbox" id="ov-fac" checked></span></label>
+    <label>施設（役場・郵便局）<span class="switch"><input type="checkbox" id="ov-fac" checked></span></label>
     <label>登録地点<span class="switch"><input type="checkbox" id="ov-places" checked></span></label>
-    <label>集落診断<span class="switch"><input type="checkbox" id="ov-mesh"></span></label>
   </div>
 </div>
 <div class="maplegend" id="maplegend">
   <span><i class="lg-x"></i>通行止め（運行日）</span>
   <span><i class="lg-line" style="background:#4f6fae"></i>冬期・大雪の規制区間</span>
   <span><i class="lg-line" style="background:#1f8fb3"></i>大雨の規制区間</span>
-  <span><i class="lg-h"></i>病院</span>
-  <span><i class="lg-c"></i>診療所</span>
   <span><i class="lg-p"></i>登録地点</span>
 </div>
 <div class="toast" id="toast"></div>
 <div id="print"></div>
 <div class="modal hidden" id="about"><div class="box">
   <h2>やまみちカルテ<button class="iconbtn" id="about-close" aria-label="閉じる"><svg class="i s" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></h2>
-  <div>広島県中山間地域の移動販売・訪問診療・通院送迎向けルートナビ。運行日の通行規制区間を回避した巡回ルートと到着予定時刻を算出。</div>
+  <div>広島県中山間地域の配達ルートナビ。運行日の通行規制区間を回避した配達順と到着予定時刻を算出。</div>
   <h3>出典</h3>
   <ul>
     <li>通行規制：広島県インフラマネジメント基盤 DoboX（事前通行規制区間、道路規制情報）</li>
-    <li>人口・医療機関：国土数値情報（1kmメッシュ別将来推計人口 R6、医療機関 2020）</li>
     <li>施設：国土数値情報（市区町村役場等 2014、公共施設 2006の郵便局）</li>
     <li>経路探索：Valhalla（FOSSGIS）／© OpenStreetMap contributors</li>
     <li>背景地図・住所検索：国土地理院、OpenStreetMap</li>
   </ul>
   <h3>留意事項</h3>
   <ul>
-    <li>所要時間は普通車の目安値。</li>
+    <li>所要時間は普通車の目安値（荷下ろし時間を含む）。</li>
     <li>規制区間は区間中央（線形データ取得時は経路との重複地点）で判定。</li>
     <li>大雨・大雪時の規制は、条件指定時のみ通行不可として扱う。</li>
-    <li>影響試算は、指定地点を通行止めとした場合の最寄5病院への所要時間の変化。</li>
     <li>登録地点・保存ルートはこの端末のブラウザに保存。</li>
     <li>現地の規制表示および道路管理者の発表を優先。</li>
   </ul>

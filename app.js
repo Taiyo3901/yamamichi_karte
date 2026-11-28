@@ -442,8 +442,8 @@ function suggest(i,inp,sug){
     const items=[];
     const zq=z2h(q);
     PLACES.filter(p=>z2h(p.n).includes(zq)).slice(0,4).forEach(p=>items.push({ic:ICON.star,name:p.n,k:'登録地点',x:p.x,y:p.y}));
-    if(HOSP) HOSP.features.filter(f=>z2h(f.properties.name).includes(zq)).slice(0,4).forEach(f=>items.push({ic:ICON.hosp,name:f.properties.name,k:'病院',x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));
-    if(FAC) FAC.features.filter(f=>z2h(f.properties.n).includes(zq)).slice(0,5).forEach(f=>items.push({ic:f.properties.k==='clinic'?ICON.hosp:ICON.pin,name:f.properties.n,k:FKIND[f.properties.k],x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));
+    if(HOSP&&SV!=='delivery') HOSP.features.filter(f=>z2h(f.properties.name).includes(zq)).slice(0,4).forEach(f=>items.push({ic:ICON.hosp,name:f.properties.name,k:'病院',x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));
+    if(FAC) FAC.features.filter(f=>(SV!=='delivery'||f.properties.k!=='clinic')&&z2h(f.properties.n).includes(zq)).slice(0,5).forEach(f=>items.push({ic:f.properties.k==='clinic'?ICON.hosp:ICON.pin,name:f.properties.n,k:FKIND[f.properties.k],x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}));
     if(q.length>=2){ try{ const j=await (await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q))).json();
       j.filter(f=>/広島県/.test(f.properties.title)).slice(0,6).forEach(f=>items.push({ic:ICON.pin,name:f.properties.title.replace('広島県',''),k:'住所',x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]})); }catch(e){} }
     if(inp.value.trim()!==q||!inp.isConnected) return;
@@ -532,8 +532,8 @@ function renderExtraNames(){ clearTimeout(extraNameTimer); extraNameTimer=setTim
 function findLocal(q){
   const z=z2h(q);
   const p=PLACES.find(p=>z2h(p.n)===z)||PLACES.find(p=>z2h(p.n).includes(z)); if(p) return {x:p.x,y:p.y,name:p.n};
-  const f=FAC&&FAC.features.find(f=>z2h(f.properties.n)===z); if(f) return {x:f.geometry.coordinates[0],y:f.geometry.coordinates[1],name:f.properties.n};
-  const h=HOSP&&HOSP.features.find(f=>z2h(f.properties.name)===z); if(h) return {x:h.geometry.coordinates[0],y:h.geometry.coordinates[1],name:h.properties.name};
+  const f=FAC&&FAC.features.find(f=>(SV!=='delivery'||f.properties.k!=='clinic')&&z2h(f.properties.n)===z); if(f) return {x:f.geometry.coordinates[0],y:f.geometry.coordinates[1],name:f.properties.n};
+  const h=SV!=='delivery'&&HOSP&&HOSP.features.find(f=>z2h(f.properties.name)===z); if(h) return {x:h.geometry.coordinates[0],y:h.geometry.coordinates[1],name:h.properties.name};
   return null;
 }
 async function geocode(q){
@@ -794,8 +794,8 @@ function regsList(){
   $('regstamp').textContent=`${md(selDate())}基準・${(REGS.updated||'—').replace(/（.*$/,'')}時点`;
 }
 function regPopup(p,ll){
-  const pop=new maplibregl.Popup({maxWidth:'280px'}).setLngLat(ll).setHTML(`<div class="pop"><div class="nm">${roadBadge(p.name)}</div><div class="d">${CAT[p.cat]}・${esc(periodText(p))}${p.cat==='work'&&p.kind?'<br>'+esc(p.kind):''}</div><span class="tag ${+p._act?'r':'g'}" style="margin-top:8px">${+p._act?'運行日 通行不可':'運行日 通行可'}</span><div class="bt"><button id="rp-sim">影響試算に追加</button></div></div>`).addTo(map);
-  $('rp-sim').onclick=()=>{ const f=REGS.features[+p.rid]; pop.remove(); if(!f) return; setMode('diag'); addSimPoint(f.geometry.coordinates[0],f.geometry.coordinates[1]); toast('影響試算の通行止め地点に追加'); };
+  const pop=new maplibregl.Popup({maxWidth:'280px'}).setLngLat(ll).setHTML(`<div class="pop"><div class="nm">${roadBadge(p.name)}</div><div class="d">${CAT[p.cat]}・${esc(periodText(p))}${p.cat==='work'&&p.kind?'<br>'+esc(p.kind):''}</div><span class="tag ${+p._act?'r':'g'}" style="margin-top:8px">${+p._act?'運行日 通行不可':'運行日 通行可'}</span>${SV!=='delivery'?'<div class="bt"><button id="rp-sim">影響試算に追加</button></div>':''}</div>`).addTo(map);
+  if(SV!=='delivery') $('rp-sim').onclick=()=>{ const f=REGS.features[+p.rid]; pop.remove(); if(!f) return; setMode('diag'); addSimPoint(f.geometry.coordinates[0],f.geometry.coordinates[1]); toast('影響試算の通行止め地点に追加'); };
 }
 
 // ===================== 画面モード・ボトムシート =====================
@@ -850,8 +850,8 @@ function setBase(id){
 }
 function applyOverlays(){
   const vis=(l,v)=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',v?'visible':'none');
-  vis('mesh',mode==='diag'||MAPSET.mesh); vis('hill',MAPSET.hill);
-  vis('regs',MAPSET.regs||mode==='now'); vis('regs-x',MAPSET.regs||mode==='now'); vis('rlines',MAPSET.regs||mode==='now'); vis('hosp',MAPSET.hosp); vis('fac',MAPSET.fac); vis('fac-clinic',MAPSET.fac); vis('places',MAPSET.places);
+  vis('mesh',SV!=='delivery'&&(mode==='diag'||MAPSET.mesh)); vis('hill',MAPSET.hill);
+  vis('regs',MAPSET.regs||mode==='now'); vis('regs-x',MAPSET.regs||mode==='now'); vis('rlines',MAPSET.regs||mode==='now'); vis('hosp',SV!=='delivery'&&MAPSET.hosp); vis('fac',MAPSET.fac); vis('fac-clinic',SV!=='delivery'&&MAPSET.fac); vis('places',MAPSET.places);
   $('ov-fac').checked=MAPSET.fac; $('ov-places').checked=MAPSET.places;
   ['rt-today','rt-normal','rt-casing','blocked'].forEach(l=>vis(l,mode!=='diag'));
   $('ov-regs').checked=MAPSET.regs; $('ov-hosp').checked=MAPSET.hosp; $('ov-hill').checked=MAPSET.hill; $('ov-mesh').checked=MAPSET.mesh;
@@ -916,9 +916,9 @@ map.on('load', async ()=>{
     let name=poi?(poi.properties.n||poi.properties.name):null;
     const isPlace=poi&&poi.layer.id==='places';
     const kind=poi?(isPlace?'登録地点':poi.layer.id==='hosp'?'病院':FKIND[poi.properties.k]+(poi.properties.a?'・'+poi.properties.a:'')):'';
-    const pop=new maplibregl.Popup({maxWidth:'270px'}).setLngLat(ll).setHTML(`<div class="pop"><div class="nm" id="pp-nm">${name?esc(name):'住所取得中…'}</div>${kind?`<div class="d">${esc(kind)}</div>`:''}<div class="bt"><button id="pp-s">出発地に設定</button><button class="p" id="pp-v">経由地に追加</button></div><div class="bt" style="margin-top:6px"><button id="pp-r">${isPlace?'登録解除':ICON.star.replace('class="i s"','class="i s" style="width:13px;height:13px;vertical-align:-2px"')+' 地点登録'}</button></div></div>`).addTo(map);
+    const pop=new maplibregl.Popup({maxWidth:'270px'}).setLngLat(ll).setHTML(`<div class="pop"><div class="nm" id="pp-nm">${name?esc(name):'住所取得中…'}</div>${kind?`<div class="d">${esc(kind)}</div>`:''}<div class="bt"><button id="pp-s">${SV==='delivery'?'配送拠点':'出発地'}に設定</button><button class="p" id="pp-v">経由地に追加</button></div><div class="bt" style="margin-top:6px"><button id="pp-r">${isPlace?'登録解除':ICON.star.replace('class="i s"','class="i s" style="width:13px;height:13px;vertical-align:-2px"')+' 地点登録'}</button></div></div>`).addTo(map);
     const set=fn=>{pop.remove(); if(mode!=='nav') setMode('nav'); fn();};
-    $('pp-s').onclick=()=>set(()=>setStop(0,ll.lng,ll.lat,name||'出発地'));
+    $('pp-s').onclick=()=>set(()=>setStop(0,ll.lng,ll.lat,name||(SV==='delivery'?'配送拠点':'出発地')));
     $('pp-v').onclick=()=>set(()=>addViaAt(ll.lng,ll.lat,name));
     $('pp-r').onclick=()=>{ pop.remove();
       if(isPlace){ PLACES.splice(+poi.properties.i,1); savePlaces(); toast('登録解除'); return; }
@@ -930,7 +930,7 @@ map.on('load', async ()=>{
   $('about-stamp').textContent=`規制情報：${(REGS.updated||'—').replace(/（.*$/,'')}時点${LINES?'':'（区間中央で判定）'}`;
   refreshRegState(); recolor(); renderSaved(); renderStops(); renderExtra(); scheduleRoute();
   const h=location.hash.match(/r=([^&]+)/); if(h){ try{loadState(JSON.parse(decodeURIComponent(h[1])));}catch(e){} }
-  const mm=location.hash.match(/mode=(diag|now)/); if(mm) setMode(mm[1]);
+  const mm=location.hash.match(/mode=(diag|now)/); if(mm&&!(SV==='delivery'&&mm[1]==='diag')) setMode(mm[1]);
 });
 
 // ===================== 操作 =====================
